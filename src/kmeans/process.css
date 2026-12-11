@@ -1,0 +1,133 @@
+.km-process-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.km-process-full { grid-template-columns: minmax(0, 1fr); }
+.km-process-stage { padding: clamp(14px, 2vw, 20px); }
+.km-process-stage > p { font-size: .98rem; }
+.km-process-stage .km-process-reference {
+  margin-block: 3px 9px;
+  color: #5d408d;
+  font-size: .8rem;
+  font-weight: 500;
+}
+
+.km-process-formula {
+  --term-distance: #25345d;
+  --term-point: #1e4eba;
+  --term-centroid: #96358d;
+  --term-count: #17604f;
+  --term-ysum: #6241a3;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  margin-block: 12px;
+}
+
+.km-process-equation {
+  min-width: 0;
+  padding: 11px 7px;
+  border-radius: 9px;
+  background: #e7f5f1;
+  color: #143d45;
+  text-align: center;
+  font-size: clamp(.87rem, 1.5vw, 1.1rem);
+}
+
+.km-process-equation .katex-display { margin: .32em 0; }
+.km-process-equation .katex-html { pointer-events: none; }
+.km-process-equation [data-term] { pointer-events: auto; cursor: pointer; border-radius: 4px; }
+.km-process-formula [data-term="distance"] { color: var(--term-distance); }
+.km-process-formula [data-term="point"] { color: var(--term-point); }
+.km-process-formula [data-term="centroid"] { color: var(--term-centroid); }
+.km-process-formula [data-term="count"] { color: var(--term-count); }
+.km-process-formula [data-term="ysum"] { color: var(--term-ysum); }
+.km-process-equation[data-selected="distance"] [data-term="distance"],
+.km-process-equation[data-selected="point"] [data-term="point"],
+.km-process-equation[data-selected="centroid"] [data-term="centroid"],
+.km-process-equation[data-selected="count"] [data-term="count"],
+.km-process-equation[data-selected="ysum"] [data-term="ysum"] {
+  background: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.km-process-terms {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  font-size: .91rem;
+  list-style: none;
+}
+
+.km-process-terms li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.km-process-symbol {
+  justify-self: start;
+  min-height: 40px;
+  min-width: 36px;
+  padding: 3px 7px;
+  border: 1px solid #ded5ed;
+  border-radius: 6px;
+  background: #f2edfb;
+  font: 600 1rem KaTeX_Main, serif;
+  white-space: nowrap;
+}
+
+.km-process-symbol:hover, .km-process-symbol[aria-pressed="true"] {
+  border-color: currentColor;
+  background: #e8e0f8;
+}
+
+.km-process-help {
+  position: relative;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #f3eef9;
+  color: #4d4265;
+}
+
+.km-process-help[data-open="true"] { background: #203451; color: #fff; }
+.km-process-help[data-open="true"]::before {
+  position: absolute;
+  top: -5px;
+  left: 20px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: inherit;
+  content: '';
+}
+
+.km-process-formula :is(.km-process-help p, .km-process-method, .km-process-attribution) { margin: 0; }
+.km-process-formula .km-process-attribution { color: #5d408d; font-size: .8rem; }
+.km-process-method { color: #382953; }
+.km-process-comparison { display: grid; gap: 9px; }
+.km-process-comparison .km-figure figcaption { font-size: .9rem; }
+.km-process-positions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.km-process-positions li {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #f1edff;
+  color: #44336d;
+}
+
+@media (max-width: 740px) {
+  .km-process-grid { grid-template-columns: minmax(0, 1fr); }
+}

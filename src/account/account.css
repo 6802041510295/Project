@@ -1,0 +1,85 @@
+.account-panel { padding: clamp(16px, 3vw, 30px); display: grid; gap: 16px; }
+.account-panel h2 { color: var(--navy); font-size: 1.25rem; font-weight: 600; }
+.account-panel p, .account-panel li { color: var(--muted); line-height: 1.65; }
+.account-panel .account-caption { font-size: .875rem; }
+.account-actions, .account-heading, .account-notice { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.account-heading { justify-content: space-between; }
+.account-notice { padding: 12px 16px; margin-bottom: 12px; }
+.account-banner-icon { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 15px; color: white; background: #ffffff26; flex-shrink: 0; }
+.account-stats { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); gap: 10px; }
+.account-stats > div { display: grid; justify-items: start; align-content: start; gap: 5px; padding: 14px; border-radius: 12px; background: var(--lavender); color: var(--navy); }
+.account-stats svg { color: #7045d8; }
+.account-stats strong { font-size: 1.35rem; }
+.account-table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.account-table-wrap table { width: 100%; border-collapse: collapse; min-width: 680px; color: var(--navy); }
+.account-table-wrap :is(th, td) { padding: 11px 12px; text-align: left; vertical-align: top; }
+.account-table-wrap thead { background: var(--lavender); }
+.account-table-wrap tbody tr + tr { border-top: 1px solid var(--line); }
+.account-table-wrap small { display: block; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.account-save-hint { color: var(--muted); font-size: .85rem; }
+.account-save-hint a { color: #6037b6; text-decoration: underline; text-underline-offset: 3px; }
+.email-sign-in { display: grid; gap: 8px; padding: clamp(12px, 2vw, 18px); border: 1px solid var(--line); border-radius: 12px; background: #fcfbff; }
+.email-sign-in h3 { display: flex; align-items: center; gap: 8px; color: var(--navy); font-size: 1.05rem; font-weight: 600; }
+.email-sign-in h3 svg { color: var(--purple); }
+.email-sign-in form { display: grid; gap: 8px; justify-items: start; }
+.email-sign-in label { color: var(--navy); font-weight: 500; }
+.email-sign-in-fields { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; width: 100%; }
+.email-sign-in input { flex: 0 1 21rem; width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid #cfc4ec; border-radius: 9px; background: white; color: var(--navy); }
+.account-panel [role="alert"] { color: #933541; }
+
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(28px, 6vh, 64px) 18px;
+  color: var(--navy);
+  background: radial-gradient(ellipse at 50% 22%, #fff 0, transparent 57%), linear-gradient(145deg, #f1edff, #f6f8ff 64%, #eaf1ff);
+}
+.login-stack { width: min(100%, 480px); }
+.login-logo { display: flex; justify-content: center; align-items: center; gap: 9px; margin-bottom: 14px; font-size: .95rem; font-weight: 600; }
+.login-logo > svg { box-sizing: content-box; padding: 9px; color: white; background: linear-gradient(135deg, #7045d8, #385de5); border-radius: 11px; }
+.login-logo small { display: block; font-size: .75rem; font-weight: 400; color: var(--muted); }
+.login-stack h1 { margin: 0 0 20px; text-align: center; font-size: clamp(2rem, 7vw, 2.75rem); font-weight: 700; line-height: 1.25; }
+.login-card { padding: clamp(21px, 5vw, 37px); background: #fff; border: 1px solid #e8e1f6; border-radius: 24px; box-shadow: 0 20px 65px #34287514; }
+.login-card > .account-panel { padding: 0; border: 0; box-shadow: none; }
+.login-form { display: grid; gap: 15px; }
+.login-field { display: grid; gap: 6px; font-size: .93rem; font-weight: 500; color: var(--navy); }
+.login-field input {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 48px;
+  padding: 0 13px;
+  border: 1px solid #e1d9f4;
+  border-radius: 11px;
+  background: #f7f5ff;
+  color: var(--navy);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.login-field input:focus { outline: 2px solid #8c69e2; outline-offset: 1px; background: #fff; }
+.login-password { position: relative; }
+.login-password input { padding-inline-end: 49px; }
+.login-password button { position: absolute; inset-inline-end: 4px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: #6644ab; cursor: pointer; }
+.login-password button:hover { background: #ede7ff; }
+.login-card .login-submit { width: 100%; margin-top: 2px; min-height: 49px; justify-content: center; border-radius: 11px; font-size: 1rem; background: linear-gradient(105deg, #7045d8, #3f56d8); }
+.login-note, .login-switch, .login-alternatives { color: var(--muted); font-size: .875rem; line-height: 1.55; }
+.login-error { color: #9d2443; font-size: .875rem; }
+.login-switch { text-align: center; margin: 20px 0 0; }
+.login-switch button, .login-alternatives a { color: #5c35af; font-weight: 600; cursor: pointer; }
+.login-switch button { padding: 5px 6px; }
+.login-switch button:hover, .login-alternatives a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.login-alternatives { display: grid; justify-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 13px; margin-top: 16px; }
+.login-alternatives a { display: inline-flex; gap: 6px; align-items: center; padding: 5px; }
+.login-alternatives .login-google { width: 100%; justify-content: center; padding: 9px 12px; }
+.login-google-pending { color: var(--muted); font-size: .825rem; }
+.login-alternatives summary, .instructor-password summary { cursor: pointer; color: #5c35af; }
+.instructor-password form { max-width: 28rem; }
+.instructor-password form > .button { justify-self: start; }
+
+.account-profile span { display: none; }
+@media (min-width: 1141px) {
+  .profile.account-profile { display: flex; gap: 7px; width: auto; padding: 0 10px; border-radius: 10px; white-space: nowrap; }
+  .account-profile span { display: inline; font-size: .82rem; font-weight: 600; }
+}
