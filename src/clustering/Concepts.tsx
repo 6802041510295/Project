@@ -107,7 +107,7 @@ function LearningComparison() {
     <h4 id="cl-comparison">มีเฉลยกับไม่มีเฉลย ต่างกันอย่างไร?</h4>
     <div className="cl-compare">
       <article className="cl-compare-card">
-        <h5>Supervised Learning</h5>
+        <h5>Classification · มีคลาสกำกับ</h5>
         <p>เรียนจากข้อมูลที่มีเฉลย เช่น ใช้ประวัติลูกค้าที่รู้แล้วว่าใครซื้อซ้ำ เพื่อฝึกทำนายว่าลูกค้ารายใหม่จะซื้อซ้ำไหม</p>
         <div className="cl-compare-picture" role="img" aria-label="ข้อมูลลูกค้าแต่ละคนมีป้ายกำกับว่าซื้อซ้ำหรือไม่ซื้อซ้ำ">
           {['ซื้อซ้ำ', 'ไม่ซื้อซ้ำ', 'ซื้อซ้ำ'].map((outcome, index) => <span key={index} data-tone={outcome === 'ซื้อซ้ำ' ? 0 : 1}>
@@ -116,7 +116,7 @@ function LearningComparison() {
         </div>
       </article>
       <article className="cl-compare-card">
-        <h5>Unsupervised Learning</h5>
+        <h5>Clustering · ค้นหากลุ่มจากข้อมูล</h5>
         <p>ค้นหารูปแบบจากข้อมูลที่ไม่มีเฉลย เช่น ใช้ Clustering จัดกลุ่มลูกค้าตามความถี่และยอดซื้อ โดยยังไม่มีป้ายว่าลูกค้าคนไหนอยู่กลุ่มใด</p>
         <div className="cl-compare-picture cl-unlabelled" role="img" aria-label="จุดข้อมูลไร้ป้ายกำกับ แบ่งออกเป็นสองกลุ่มตามความคล้ายคลึง">
           <span className="cl-mini-dots">{Array.from({ length: 6 }, (_, i) => <i key={i}/>)}</span>
@@ -204,6 +204,6 @@ export function ClusteringConcepts() {
     <BeforeAfter/>
     <ClusterPrinciple/>
     <GroupingPractice/>
-    <p className="cl-source">อ้างอิง ใบเนื้อหาแนวคิดการจัดกลุ่มข้อมูลแบบไม่มีผู้สอน หน้า 1 · กราฟและกิจกรรมเป็นตัวอย่างประกอบการเรียน</p>
+    <p className="cl-source">อ้างอิง ใบเนื้อหาการจัดกลุ่มข้อมูล (Clustering) หัวข้อความหมาย · กราฟเป็นตัวอย่างประกอบการเรียน</p>
   </div>;
 }

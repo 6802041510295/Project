@@ -217,6 +217,6 @@ export function ClusteringApplications() {
       </button>)}
     </div>
     <ApplicationCard key={cases[selected].id} useCase={cases[selected]}/>
-    <p className="cl-source">อ้างอิง ใบเนื้อหาแนวคิดการจัดกลุ่มข้อมูลแบบไม่มีผู้สอน หน้า 6–7 · ข้อมูลและแผนภาพเป็นตัวอย่างประกอบการเรียน</p>
+    <p className="cl-source">อ้างอิง ใบเนื้อหาการจัดกลุ่มข้อมูล (Clustering) หัวข้อการประยุกต์ใช้งาน · ข้อมูลและแผนภาพเป็นตัวอย่างประกอบการเรียน</p>
   </div>;
 }

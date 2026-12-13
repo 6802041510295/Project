@@ -57,6 +57,18 @@ export type QuizMode = typeof quizModes[number];
 export type Page = 'home' | 'lessons' | 'progress' | 'account' | 'quiz';
 export const clusteringUnit = 3;
 export const kmeansTopic = '4.4.1';
+export const agglomerativeTopic = '4.4.2';
+export const agglomerativeSections = [
+  { id: 'definition', title: 'Agglomerative Clustering คืออะไร' },
+  { id: 'principle', title: 'หลักการรวมกลุ่ม' },
+  { id: 'distance', title: 'การสร้างตารางระยะทาง' },
+  { id: 'linkage', title: 'เกณฑ์วัดระยะระหว่างกลุ่ม (Linkage)' },
+  { id: 'lab', title: 'ขั้นตอนการทำงานและการทดลอง' },
+  { id: 'dendrogram', title: 'การสร้างเดนโดรแกรม' },
+  { id: 'cut', title: 'การหาจำนวนกลุ่ม (K)' },
+  { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
+] as const;
+export type AgglomerativeSectionId = typeof agglomerativeSections[number]['id'];
 export const kmeansSections = [
   { id: 'definition', title: 'K-Means คืออะไร' },
   { id: 'principle', title: 'หลักการทำงานของ K-Means' },
@@ -67,7 +79,7 @@ export const kmeansSections = [
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 
-export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId };
+export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId };
 export type Route = { page: Page; unit?: undefined } | ChapterRoute;
 
 export function lessonTopics(index: number) {
@@ -83,20 +95,24 @@ export function routeFromPath(path: string): Route {
   const topics = lessonTopics(index);
   const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video' : rawActivity;
   const activity = activityIds.find(item => item === sectionPath);
-  const chosen = index === clusteringUnit && activity === 'lab' ? kmeansTopic : rawTopic;
+  const isAgglomerative = index === clusteringUnit && rawTopic === agglomerativeTopic;
+  const chosen = index === clusteringUnit && activity === 'lab' && !isAgglomerative ? kmeansTopic : rawTopic;
   const topic = topics.find(item => item.number === chosen) ?? topics[0];
   const requestedSection = sectionPath === 'example' ? 'lab' : sectionPath;
   const kmeansSection = topic.number === kmeansTopic
     ? kmeansSections.find(item => item.id === requestedSection)?.id ?? 'definition'
     : undefined;
   const quizMode = activity === 'quiz' ? quizModes.find(item => item === rawMode) : undefined;
-  return { page, unit: index, topic: topic.number, activity, quizMode, kmeansSection };
+  const agglomerativeSection = isAgglomerative
+    ? agglomerativeSections.find(item => item.id === rawActivity)?.id ?? 'definition'
+    : undefined;
+  return { page, unit: index, topic: topic.number, activity, quizMode, kmeansSection, agglomerativeSection };
 }
 
 export function url(page: Page, unit?: number, topic?: string, activity?: ActivityId, quizMode?: QuizMode) {
   if (page !== 'lessons' || unit === undefined) return `/${page}`;
   const base = `/lessons/${unit + 1}`;
-  const selected = unit === clusteringUnit && activity === 'lab'
+  const selected = unit === clusteringUnit && activity === 'lab' && topic !== agglomerativeTopic
     ? kmeansTopic
     : topic ?? (activity ? units[unit].topics[0].number : undefined);
   const path = selected ? `${base}/${selected}` : base;
@@ -107,5 +123,10 @@ export function url(page: Page, unit?: number, topic?: string, activity?: Activi
 
 export function kmeansPath(section: KMeansSectionId = 'definition') {
   const base = url('lessons', clusteringUnit, kmeansTopic);
+  return section === 'definition' ? base : `${base}/${section}`;
+}
+
+export function agglomerativePath(section: AgglomerativeSectionId = 'definition') {
+  const base = url('lessons', clusteringUnit, agglomerativeTopic);
   return section === 'definition' ? base : `${base}/${section}`;
 }

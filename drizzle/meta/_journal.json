@@ -36,6 +36,20 @@
       "when": 1796907347166,
       "tag": "0004_kmeans_assessments",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797097373268,
+      "tag": "0005_agglomerative_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797098253393,
+      "tag": "0006_clustering_assessments",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BookOpen, ChevronDown, ClipboardList, FlaskConical, PlaySquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { clusteringUnit, kmeansPath, kmeansSections, units, url } from './model';
+import { agglomerativePath, agglomerativeSections, clusteringUnit, kmeansPath, kmeansSections, units, url } from './model';
 import type { ActivityId, ChapterRoute, QuizMode, ReadingSection, Topic } from './model';
 
 const activityLinks = [
@@ -11,6 +11,16 @@ const activityLinks = [
 ] satisfies Array<{ id: ActivityId; name: string; english: string; icon: typeof BookOpen; mode?: QuizMode }>;
 
 export function TableOfContents({ route, reading, onNavigate }: { route: ChapterRoute; reading: ReadingSection; onNavigate: () => void }) {
+  if (route.agglomerativeSection) {
+    return <nav id="unit-nav" className="toc km-side-toc" aria-label="สารบัญ Agglomerative Clustering">
+      <Link className="toc-topic km-unit-return" to={url('lessons', clusteringUnit)} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 4</Link>
+      <ol className="toc-topics">{agglomerativeSections.map(({ id, title }, i) => <li key={id}>
+        <Link className="toc-topic" aria-current={route.agglomerativeSection === id ? 'page' : undefined} to={agglomerativePath(id)} onClick={onNavigate}>
+          <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
+        </Link>
+      </li>)}</ol>
+    </nav>;
+  }
   if (route.kmeansSection) {
     return <nav id="unit-nav" className="toc km-side-toc" aria-label="สารบัญ K-Means">
       <Link className="toc-topic km-unit-return" to={url('lessons', clusteringUnit)} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 4</Link>

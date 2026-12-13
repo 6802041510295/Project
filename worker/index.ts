@@ -41,7 +41,7 @@ export default {
     const emailAuth = pathname.startsWith('/api/auth/email/');
     const passwordAuth = pathname.startsWith('/api/auth/password/');
     const googleAuth = pathname.startsWith('/api/auth/google/');
-    const assessment = pathname === '/api/assessment/kmeans/pre' || pathname === '/api/assessment/kmeans/post';
+    const assessment = /^\/api\/assessment\/(clustering|kmeans|agglomerative)\/(pre|post)$/.test(pathname);
     if (emailAuth || passwordAuth || googleAuth || assessment || pathname.startsWith('/api/learning/')) {
       try {
         if (emailAuth) return await emailAuthApi(request, env, pathname);

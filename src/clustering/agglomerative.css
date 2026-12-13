@@ -1,0 +1,19 @@
+.agg-lesson { display: grid; gap: 1rem; }
+.agg-lesson p { margin: .5rem 0; line-height: 1.65; }
+.agg-panel { background: #f7f4fd; border: 1px solid #e6def5; padding: clamp(.8rem, 2vw, 1.25rem); border-radius: 16px; }
+.agg-panel :is(h3,h4) { margin: 0 0 .45rem; }
+.agg-panel summary { font-weight: 600; cursor: pointer; }
+.agg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: .55rem 0; }
+.agg-toolbar label, .agg-cut { display: grid; gap: .35rem; }
+.agg-toolbar select { padding: .5rem; border: 1px solid #d5c7ed; border-radius: 8px; background: #fff; }
+.agg-equation { padding: .6rem; background: #fff; border-radius: 10px; }
+.agg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+.agg-box { border: 1px solid #e4daf5; border-radius: 12px; padding: .7rem; background: #fff; }
+.agg-box svg, .agg-tree { display: block; width: 100%; max-width: 440px; margin-inline: auto; font-size: 12px; }
+.agg-groups { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.agg-groups span { border-inline-start: 4px solid; background: #f3edf9; padding: .2rem .5rem; border-radius: 6px; }
+.agg-cut { margin: .7rem 0; max-width: 28rem; }
+.agg-cut input { width: 100%; accent-color: #6940c7; }
+.agg-matrix mark { background: #eadbff; color: #49238c; padding: .15rem .4rem; border-radius: 5px; font-weight: 700; }
+.assessment-question .choices .agg-tree { min-width: min(210px, 100%); }
+@media (max-width: 640px) { .agg-grid { grid-template-columns: 1fr; } }

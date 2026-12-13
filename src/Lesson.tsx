@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { BookOpen, Image, List } from 'lucide-react';
-import { clusteringUnit, units, url, lessonTopics } from './model';
+import { agglomerativePath, clusteringUnit, kmeansPath, lessonTopics, units, url } from './model';
 import type { ChapterRoute, QuizMode, ReadingSection, Topic } from './model';
 import { Progress, UnitIcon } from './Shell';
 import { ChapterShortcuts } from './ChapterNavigation';
@@ -8,6 +8,8 @@ import { KMeansLesson } from './kmeans/Lesson';
 import { InteractiveLabPlaceholder, QuizPlaceholder, VideoPlaceholder } from './ChapterActivities';
 import { ClusteringConcepts } from './clustering/Concepts';
 import { ClusteringApplications } from './clustering/Applications';
+import { ClusteringDistance, ClusteringEvaluation } from './clustering/Measures';
+import { AgglomerativeChapter } from './clustering/AgglomerativeChapter';
 
 export function LessonHeader({ index }: { index: number }) {
   const unit = units[index];
@@ -23,10 +25,28 @@ export function LessonHeader({ index }: { index: number }) {
   </header>;
 }
 
+function ClusteringAlgorithms() {
+  return <div className="agg-lesson">
+    <p>บทเรียนนี้มี 2 อัลกอริทึมสำหรับจัดกลุ่มข้อมูลที่คล้ายกัน เลือกบทเพื่อดูตัวอย่างและลงมือทดลอง</p>
+    <div className="agg-grid">
+      <article className="agg-panel">
+        <h3>4.4.1 K-Means Clustering</h3>
+        <p>กำหนดจำนวนกลุ่ม K ก่อน แล้วจัดแต่ละจุดเข้ากลุ่มที่มี Centroid ใกล้ที่สุด คำนวณ Centroid ใหม่และทำซ้ำจนผลคงที่</p>
+        <Link className="button secondary" to={kmeansPath()}>เรียน K-Means</Link>
+      </article>
+      <article className="agg-panel">
+        <h3>4.4.2 Agglomerative Clustering</h3>
+        <p>เริ่มจากให้แต่ละจุดเป็นหนึ่งกลุ่ม แล้วรวมคู่กลุ่มที่ใกล้ที่สุดทีละรอบ ใช้เดนโดรแกรมเพื่อดูประวัติการรวมและเลือกจำนวนกลุ่มภายหลัง</p>
+        <Link className="button secondary" to={agglomerativePath()}>เรียน Agglomerative Clustering</Link>
+      </article>
+    </div>
+  </div>;
+}
+
 export function LessonSection({ topic, previous, next, index }: { topic: Topic; previous?: Topic; next?: Topic; index: number }) {
   return <section id="chapter-topic" className="panel lesson-section" aria-labelledby="topic-title">
     <div className="topic-heading"><span className="topic-index">{topic.number}</span><h2 id="topic-title">{topic.title}</h2></div>
-    {topic.number === '4.1' ? <ClusteringConcepts/> : topic.number === '4.2' ? <ClusteringApplications/> : <div className="lesson-placeholders">
+    {topic.number === '4.1' ? <ClusteringConcepts/> : topic.number === '4.2' ? <ClusteringApplications/> : topic.number === '4.3' ? <ClusteringDistance/> : topic.number === '4.4' ? <ClusteringAlgorithms/> : topic.number === '4.5' ? <ClusteringEvaluation/> : <div className="lesson-placeholders">
       <div className="theory-placeholder"><BookOpen size={24}/><p>พื้นที่สำหรับเนื้อหาบทเรียน</p></div>
       <div className="illustration-placeholder"><Image size={23}/><p>พื้นที่สำหรับภาพประกอบและกราฟ</p></div>
     </div>}
@@ -58,12 +78,12 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
     <nav aria-label="ตำแหน่งปัจจุบัน" className="breadcrumb">
       <Link to={url('home')}>Home</Link><span aria-hidden="true">/</span>
       <Link to={url('lessons')}>Lessons</Link><span aria-hidden="true">/</span>
-      {route.kmeansSection ? <>
+      {route.kmeansSection || route.agglomerativeSection ? <>
         <Link to={url('lessons', unit)}>Unit {unit + 1}</Link><span aria-hidden="true">/</span>
-        <span aria-current="page">K-Means Clustering</span>
+        <span aria-current="page">{route.agglomerativeSection ? 'Agglomerative Clustering' : 'K-Means Clustering'}</span>
       </> : <span aria-current="page">Unit {unit + 1}</span>}
     </nav>
-    {route.kmeansSection ? <KMeansLesson section={route.kmeansSection}/> : <>
+    {route.kmeansSection ? <KMeansLesson section={route.kmeansSection}/> : route.agglomerativeSection ? <AgglomerativeChapter section={route.agglomerativeSection}/> : <>
       <LessonHeader index={unit}/>
       <ChapterShortcuts route={route} reading={reading}/>
       {(!separateTopics || !route.activity) && <LessonSection topic={topics[position]} previous={topics[position - 1]} next={topics[position + 1]} index={unit}/>}

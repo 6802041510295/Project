@@ -3,6 +3,9 @@ import { ClipboardList, ChevronRight, Lock, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { units } from '../model';
 import { questions } from './questions';
+import { agglomerativeQuestions } from './agglomerativeQuestions';
+import { clusteringQuestions } from './clusteringQuestions';
+import { AgglomerativeContext, DendrogramChoice } from './AgglomerativeContext';
 import './assessment.css';
 
 const modes = [
@@ -11,21 +14,18 @@ const modes = [
 ] as const;
 type Mode = typeof modes[number]['id'];
 type Result = { score: number; submittedAt: string };
-const topicTitle = 'เทคนิคการแบ่งข้อมูลด้วยวิธี K-Means';
 const topicRows = [
-  ['4.1', 'ความหมาย'],
-  ['4.2', 'ตัวอย่างการประยุกต์ใช้งาน'],
-  ['4.3', 'การหาระยะห่างระหว่างข้อมูล (Distance Function)'],
-  ['4.4', 'อัลกอริทึมสำหรับการจัดกลุ่มข้อมูล'],
-  ['4.4.1', topicTitle],
-  ['4.4.2', 'เทคนิคการแบ่งกลุ่มข้อมูลด้วยวิธี Agglomerative Clustering'],
-  ['4.5', 'การประเมินประสิทธิภาพของการจัดกลุ่มข้อมูล'],
-];
+  { route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
+  { route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
+  { route: '4.4.2', title: 'Agglomerative Clustering', api: 'agglomerative', bank: agglomerativeQuestions },
+] as const;
+type QuizTopic = typeof topicRows[number];
 
 export function Assessment({ path }: { path: string }) {
   const [, , modeId, unit, topic, ...rest] = path.split('/');
   const mode = modes.find(item => item.id === modeId);
-  if ((modeId && !mode) || (unit && unit !== '4') || (topic && topic !== '4.4.1') || rest.length) {
+  const selectedTopic = topicRows.find(item => item.route === topic);
+  if ((modeId && !mode) || (unit && unit !== '4') || (topic && (!selectedTopic || !unit)) || rest.length) {
     return <Navigate to="/quiz" replace/>;
   }
   const base = mode ? `/quiz/${mode.id}` : '/quiz';
@@ -57,16 +57,14 @@ export function Assessment({ path }: { path: string }) {
       <Link className="assessment-back" to={base}>กลับไปเลือกหน่วย</Link>
       <h2>หน่วยที่ 4 การจัดกลุ่มข้อมูล (Clustering)</h2>
       <ul className="assessment-list">
-        {topicRows.map(([number, title]) => <li key={number} className={number.split('.').length === 3 ? 'assessment-child' : undefined}>
-          {number === '4.4.1' ? <Link to={`${base}/4/4.4.1`}>
-            <strong>{number} · {title}</strong><span className="assessment-status">เริ่มทำ <ChevronRight size={17} aria-hidden="true"/></span>
-          </Link> : <div className="assessment-locked">
-            <span>{number} · {title}</span><span className="assessment-status"><Lock size={14} aria-hidden="true"/> ยังไม่เปิด</span>
-          </div>}
+        {topicRows.map(({ route, title, bank }) => <li key={route}>
+          <Link to={`${base}/4/${route}`}>
+            <strong>{title}</strong><span className="assessment-status">{bank.length} ข้อ <ChevronRight size={17} aria-hidden="true"/></span>
+          </Link>
         </li>)}
       </ul>
     </>}
-    {mode && unit && topic && <Quiz key={mode.id} mode={mode.id} title={mode.title}/>}
+    {mode && selectedTopic && <Quiz key={`${mode.id}/${topic}`} mode={mode.id} title={mode.title} topic={selectedTopic}/>}
   </section>;
 }
 
@@ -103,13 +101,13 @@ function CaseStudy({ index }: { index: number }) {
   </div>;
 }
 
-async function loadResult(mode: Mode, options?: RequestInit) {
-  const response = await fetch(`/api/assessment/kmeans/${mode}`, { cache: 'no-store', ...options });
+async function loadResult(endpoint: string, options?: RequestInit) {
+  const response = await fetch(endpoint, { cache: 'no-store', ...options });
   if (!response.ok) throw new Error('Assessment request failed');
   return (await response.json() as { result: Result | null }).result;
 }
 
-function Quiz({ mode, title }: { mode: Mode; title: string }) {
+function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTopic }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState<Result | null>();
@@ -118,27 +116,29 @@ function Quiz({ mode, title }: { mode: Mode; title: string }) {
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const question = useRef<HTMLFieldSetElement>(null);
-  const total = questions.length;
+  const bank = topic.bank;
+  const endpoint = `/api/assessment/${topic.api}/${mode}`;
+  const total = bank.length;
   const count = Object.keys(answers).length;
-  const [prompt, options] = questions[index];
+  const [prompt, options] = bank[index];
 
   useEffect(() => {
     const controller = new AbortController();
-    loadResult(mode, { signal: controller.signal }).then(setResult).catch(() => {
+    loadResult(endpoint, { signal: controller.signal }).then(setResult).catch(() => {
       if (!controller.signal.aborted) setLoadFailed(true);
     });
     return () => controller.abort();
-  }, [mode, lookup]);
+  }, [endpoint, lookup]);
 
   async function submit() {
     if (saving || count !== total) return;
     setSaving(true);
     setSaveFailed(false);
     try {
-      setResult(await loadResult(mode, {
+      setResult(await loadResult(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: questions.map((_, i) => answers[i]) }),
+        body: JSON.stringify({ answers: bank.map((_, i) => answers[i]) }),
       }));
     } catch {
       setSaveFailed(true);
@@ -154,7 +154,7 @@ function Quiz({ mode, title }: { mode: Mode; title: string }) {
 
   return <>
     <Link className="assessment-back" to={`/quiz/${mode}/4`}>กลับไปเลือกหัวข้อ</Link>
-    <h2>{topicTitle}</h2>
+    <h2>{topic.title}</h2>
     {loadFailed ? <div role="alert">
       <p>โหลดสถานะแบบทดสอบไม่ได้</p>
       <button className="button secondary" onClick={() => { setLoadFailed(false); setLookup(value => value + 1); }}>ลองอีกครั้ง</button>
@@ -167,7 +167,13 @@ function Quiz({ mode, title }: { mode: Mode; title: string }) {
           <span>{title}</span><b>ตอบแล้ว {count} / {total} ข้อ</b>
           <progress className="progress-bar" aria-label="จำนวนข้อที่ตอบแล้ว" value={count} max={total}/>
         </div>
-        <CaseStudy key={index} index={index}/>
+        {topic.api === 'agglomerative' && <AgglomerativeContext number={index + 1}/>}
+        {topic.api === 'kmeans' && <CaseStudy key={index} index={index}/>}
+        {topic.api === 'clustering' && index === 9 && <div className="assessment-context assessment-table"><table>
+          <caption>ค่า Silhouette ของข้อมูล A–D</caption>
+          <thead><tr><th scope="col">ข้อมูล</th><th scope="col">ค่า Silhouette</th></tr></thead>
+          <tbody>{['0.80', '0.70', '0.90', '0.80'].map((value, i) => <tr key={i}><th scope="row">{'ABCD'[i]}</th><td>{value}</td></tr>)}</tbody>
+        </table></div>}
         <fieldset ref={question} tabIndex={-1} className="question-card assessment-question" disabled={saving}>
           <legend>ข้อ {index + 1} / {total}</legend>
           <p id="assessment-prompt">{prompt}</p>
@@ -175,7 +181,7 @@ function Quiz({ mode, title }: { mode: Mode; title: string }) {
             {options.map((option, i) => <label key={option} className={answers[index] === i ? 'chosen' : undefined}>
               <input type="radio" name={`assessment-${index}`} checked={answers[index] === i}
                 onChange={() => setAnswers(previous => ({ ...previous, [index]: i }))}/>
-              <span><b>{letters[i]}.</b> {option}</span>
+              <span><b>{letters[i]}.</b> {option}{topic.api === 'agglomerative' && index === 11 && <DendrogramChoice index={i}/>}</span>
             </label>)}
           </div>
         </fieldset>

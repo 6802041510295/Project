@@ -22,6 +22,20 @@ export const assessments = sqliteTable('kmeans_assessments', {
   submittedAt: text('submitted_at').notNull(),
 }, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
 
+export const agglomerativeAssessments = sqliteTable('agglomerative_assessments', {
+  learnerId: text('learner_id').notNull(),
+  mode: text('mode', { enum: ['pre', 'post'] }).notNull(),
+  score: integer('score').notNull(),
+  submittedAt: text('submitted_at').notNull(),
+}, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
+
+export const clusteringAssessments = sqliteTable('clustering_assessments', {
+  learnerId: text('learner_id').notNull(),
+  mode: text('mode', { enum: ['pre', 'post'] }).notNull(),
+  score: integer('score').notNull(),
+  submittedAt: text('submitted_at').notNull(),
+}, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
+
 export const videoSeconds = sqliteTable('video_seconds', {
   learnerId: text('learner_id').notNull().references(() => learners.id),
   second: integer('second').notNull(),

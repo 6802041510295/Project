@@ -47,7 +47,7 @@ function App() {
     if (inChapter && (!openLesson || !lessonModule)) return;
     const behavior = inChapter && previousUnit.current === route.unit && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant';
     const activity = inChapter ? route.activity : undefined;
-    if (route.unit === clusteringUnit && activity === 'lab') {
+    if (route.unit === clusteringUnit && activity === 'lab' && !route.agglomerativeSection) {
       document.getElementById('chapter-lab')?.scrollIntoView({ block: 'start', behavior: 'instant' });
     } else if (route.unit === clusteringUnit) window.scrollTo({ top: 0, behavior: 'instant' });
     else if (activity) document.getElementById(`chapter-${activity}`)?.scrollIntoView({ block: 'start', behavior });
