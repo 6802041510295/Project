@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ArrowRight, Maximize2, Minimize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { kmeansPath } from '../model';
 import { Scatter } from './Charts';
 import { DistanceTable } from './Calculation';
 import { FormulaKey, formulas } from './FormulaExplorer';
@@ -79,7 +81,7 @@ function PointCoordinates({ selected, onSelect }: { selected: number; onSelect: 
   </table>;
 }
 
-export default function WorkedExample({ active, onPractice }: { active: boolean; onPractice: () => void }) {
+export default function WorkedExample() {
   const graphId = useId();
   const [expanded, setExpanded] = useState(false);
   const [index, setIndex] = useState(0);
@@ -98,10 +100,7 @@ export default function WorkedExample({ active, onPractice }: { active: boolean;
   const nextLabel = next?.stage === 'result' ? 'ดูผลสรุป'
     : next && next.round !== roundIndex ? `เริ่มรอบที่ ${next.round + 1}` : 'ถัดไป';
 
-  const isPlaying = active && playing && Boolean(next);
-  useEffect(() => {
-    if (!active) setPlaying(false);
-  }, [active]);
+  const isPlaying = playing && Boolean(next);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -268,7 +267,7 @@ export default function WorkedExample({ active, onPractice }: { active: boolean;
       )}</ul>
     </details>}
     {stage === 'result' && <div className="km-actions">
-      <button type="button" className="button primary" onClick={onPractice}>ไปทำแบบฝึกหัด</button>
+      <Link className="button primary" to={kmeansPath('practice')}>ไปทำแบบฝึกหัด</Link>
     </div>}
     {stage === 'assignment' && <details className="km-formula-key" onToggle={event => { if (event.currentTarget.open) setPlaying(false); }}>
       <summary>ดูตารางระยะและกลุ่ม A–I</summary>

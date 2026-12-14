@@ -67,6 +67,7 @@ export const kmeansSections = [
   { id: 'steps', title: 'ขั้นตอนการทำงาน' },
   { id: 'video', title: 'วิดีโอ' },
   { id: 'lab', title: 'ทดลอง K-Means (Interactive)' },
+  { id: 'practice', title: 'แบบฝึกหัด K-Means' },
   { id: 'applications', title: 'การประยุกต์ใช้งาน' },
   { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
 ] as const;
@@ -86,7 +87,9 @@ export function routeFromPath(path: string): Route {
   const index = Number(unit) - 1;
   if (!Number.isInteger(index) || !units[index]) return { page };
   const topics = lessonTopics(index);
-  const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video' : rawActivity;
+  const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video'
+    : rawTopic === kmeansTopic && rawActivity === 'lab' && rawMode === 'practice' ? 'practice'
+    : rawActivity;
   const activity = activityIds.find(item => item === sectionPath);
   const isAgglomerative = index === clusteringUnit && rawTopic === agglomerativeTopic;
   const chosen = index === clusteringUnit && activity === 'lab' && !isAgglomerative ? kmeansTopic : rawTopic;

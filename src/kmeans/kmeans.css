@@ -13,7 +13,7 @@
 .km-block h3 { font-size: 1.05rem; }
 .km-block h4 { font-size: .99rem; }
 .km-block .topic-heading { margin-bottom: 0; }
-.km-mode, .km-actions {
+.km-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -43,7 +43,7 @@
   background: #ece3ff;
   font-size: .78rem;
 }
-.km-flow button:hover, .km-flow [aria-pressed="true"], .km-mode .button[aria-pressed="true"] {
+.km-flow button:hover, .km-flow [aria-pressed="true"] {
   color: #4d279a;
   border-color: #cdb8f5;
   background: #efe6ff;

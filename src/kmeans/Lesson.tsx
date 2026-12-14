@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { clusteringUnit, kmeansPath, kmeansSections, url } from '../model';
 import type { KMeansSectionId } from '../model';
 import { kmeansArticles } from './Content';
-import { KMeansLab } from './Lab';
+import { KMeansLab, KMeansPracticePage } from './Lab';
 import { KMeansVideo } from './Video';
 import { Progress, UnitIcon } from '../Shell';
 import { useLearningSession } from '../account/LearningSession';
@@ -43,6 +43,7 @@ export function KMeansLesson({ section }: { section: KMeansSectionId }) {
 
   let panel;
   if (section === 'lab') panel = <KMeansLab/>;
+  else if (section === 'practice') panel = <KMeansPracticePage number={String(index + 1).padStart(2, '0')} title={current.title}/>;
   else if (section === 'video') panel = <KMeansVideo/>;
   else {
     const Article = kmeansArticles[section];
