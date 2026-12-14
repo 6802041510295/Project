@@ -1,6 +1,7 @@
 import { PairSteps } from './PairSteps';
 import { useState } from 'react';
-import { methods, AgglomerativeExperiment } from './Agglomerative';
+import { methods } from './Agglomerative';
+import { useLocation } from 'react-router-dom';
 import { Dendrogram } from './Dendrogram';
 import { clusterDistance, clusterName as name, mergeClusters, points, rounded, type Linkage, type Cluster } from './agglomerativeMath';
 import './practice.css';
@@ -14,32 +15,17 @@ const sets = [
 const colors=['#683ac5','#087862','#be5020','#2562aa'];
 const pair=(a:Cluster,b:Cluster)=>name(a)+' – '+name(b);
 export function MergePractice(){
-  const [demo,show]=useState(true);
-  const [started,begin]=useState(false);
-  function switchMode(toDemo:boolean){
-    show(toDemo);
-    requestAnimationFrame(()=>document.getElementById('agg-current-title')?.scrollIntoView({block:'center'}));
-  }
+  const initialMethod = useLocation().state?.method;
   const [index,choose]=useState(0);
-  const [method,setMethod]=useState<Linkage>('single');
+  const [method,setMethod]=useState<Linkage>(() => typeof initialMethod === 'string' && Object.hasOwn(methods, initialMethod) ? initialMethod as Linkage : 'single');
   const [attempt,restart]=useState(0);
   return <div className="mp">
-    {demo ? <>
-      {started && <button className="button secondary" onClick={()=>switchMode(false)}>กลับไปฝึกต่อ</button>}
-      <AgglomerativeExperiment view="lab" onPractice={selected=>{
-        if(!started)setMethod(selected);
-        begin(true);switchMode(false);
-      }} resume={started}/>
-    </> : <div className="agg-toolbar"><strong>ฝึกคำนวณเอง</strong><button className="button secondary" onClick={()=>switchMode(true)}>ย้อนดูสาธิต</button></div>}
-    <div hidden={demo}>
       <div className="mp-controls">
         <label>ชุดข้อมูล<select value={index} onChange={e=>choose(+e.target.value)}>{sets.map(([title],i)=><option key={title} value={i}>{title}</option>)}</select></label>
         <label>เกณฑ์รวมกลุ่ม<select value={method} onChange={e=>setMethod(e.target.value as Linkage)}>{Object.entries(methods).map(([id,[title]])=><option value={id} key={id}>{title} Linkage</option>)}</select></label>
         <button className="button secondary" onClick={()=>restart(attempt+1)}>เริ่มใหม่</button>
       </div>
       <Exercise key={index+method+attempt} index={index} method={method}/>
-    </div>
-
   </div>
 }
 

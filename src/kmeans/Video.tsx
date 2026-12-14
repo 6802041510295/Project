@@ -5,9 +5,11 @@ import { useVideoTracking } from '../account/useVideoTracking';
 import { CircleCheck, CirclePlay, CircleX, Pause, Play, RotateCcw, Trophy } from 'lucide-react';
 import lessonVideo from '../assets/kmeans-clustering-thai.mp4';
 import lessonPoster from '../assets/kmeans-video-cover.webp';
+import { QuestionDialog, VideoQuestionTimes, VideoSettings } from '../VideoControls';
 import { dueCue, getCues, videoQuestions } from './videoQuestions';
 import type { Cue } from './videoQuestions';
 import { KMEANS_VIDEO_CUE_TIMES as lessonCueTimes } from '../account/learningTypes';
+import { VideoChallenge } from './VideoChallenge';
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
@@ -47,7 +49,7 @@ function VideoScore({ cues, answers, onRestart }: {
         <strong>{correct} / {results.length} คะแนน</strong>
         <span className="km-score-percent">{percentage}</span>
       </div>
-      <div className="km-score-count km-score-correct"><CircleCheck size={18} aria-hidden="true"/><span>ตอบถูก</span><strong>{correct} ข้อ</strong></div>
+      <div className="km-score-count km-score-correct"><CircleCheck size={18} aria-hidden="true"/><span>ผ่าน</span><strong>{correct} ด่าน</strong></div>
       <div className="km-score-count km-score-incorrect"><CircleX size={18} aria-hidden="true"/><span>ตอบผิด</span><strong>{incorrect} ข้อ</strong></div>
     </div>
     {results.length > 0 && <details className="km-score-review">
@@ -75,7 +77,7 @@ function VideoScore({ cues, answers, onRestart }: {
 export function KMeansVideo() {
   const { session } = useLearningSession();
   return <section className="panel chapter-activity km-block" id="chapter-video" aria-labelledby="km-video-title">
-    <header className="km-lab-heading"><CirclePlay size={25}/><div><h2 id="km-video-title">วิดีโอ</h2><p>จัดกลุ่มลูกค้า 6 คนจากจำนวนครั้งที่ส่ง SMS และใช้โทรศัพท์</p></div></header>
+    <header className="km-lab-heading"><CirclePlay size={25}/><div><h2 id="km-video-title">วิดีโอ</h2><p>จัดกลุ่มผู้ใช้ 6 คนจากเวลาที่ใช้ TikTok และ Instagram</p></div></header>
     {session.status === 'ready' && !session.viewer && <p className="account-save-hint"><Link to="/account">เข้าสู่ระบบ</Link> เพื่อบันทึกความคืบหน้าและคะแนนในคลิปนี้</p>}
     <VideoSession/>
   </section>;
@@ -86,7 +88,6 @@ function VideoSession() {
   const tracking = useVideoTracking();
   const media = useRef<HTMLVideoElement>(null);
   const playButton = useRef<HTMLButtonElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
   const locked = useRef(false);
   const answerLog = useRef<Record<number, number>>({});
   const [answers, setAnswers] = useState<Record<number, number>>({});
@@ -103,7 +104,6 @@ function VideoSession() {
   const total = duration ? cues.length : lessonCueTimes.length;
   const answered = Object.keys(answers).length;
 
-  useEffect(() => { if (active !== null) heading.current?.focus({ preventScroll: true }); }, [active]);
 
   function reset() {
     locked.current = false;
@@ -141,8 +141,9 @@ function VideoSession() {
     });
   }
 
-  function respond(choice: number) {
-    if (active === null || answerLog.current[active] !== undefined) return;
+  function respond() {
+    if (active === null || !question || answerLog.current[active] !== undefined) return;
+    const choice = question.answer;
     answerLog.current = { ...answerLog.current, [active]: choice };
     setAnswers(answerLog.current);
     record({ type: 'answer', question: active, choice });
@@ -152,13 +153,14 @@ function VideoSession() {
     if (active === null || answerLog.current[active] === undefined) return;
     locked.current = false;
     setActive(null);
+    requestAnimationFrame(() => playButton.current?.focus({ preventScroll: true }));
     play();
   }
 
   return <>
     <div className="km-video-frame" aria-label="พื้นที่เล่นวิดีโอ">
       <video src={lessonVideo} ref={media} poster={lessonPoster}
-        preload="metadata" playsInline aria-label="วิดีโอ K-Means การใช้งานโทรศัพท์ของลูกค้า 6 คน"
+        preload="metadata" playsInline aria-label="วิดีโอ K-Means จัดกลุ่มผู้ใช้ TikTok และ Instagram"
         onLoadedMetadata={event => {
           setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
           setError('');
@@ -184,21 +186,11 @@ function VideoSession() {
       {!playing && !time && !finished && active === null && <button type="button" className="km-cover-play" aria-label="เล่นวิดีโอ K-Means" onClick={() => { playButton.current?.focus({preventScroll:true}); play(); }}>
         <CirclePlay strokeWidth={1.5} aria-hidden="true"/>
       </button>}
-      {question && active !== null && <div className="km-video-shade">
-        <section className="km-question-overlay" aria-labelledby="km-overlay-title">
-          <p className="km-small">คำถามระหว่างรับชม · {clock(time)} · {response === undefined ? answered + 1 : answered}/{total}</p>
-          <h3 id="km-overlay-title" tabIndex={-1} ref={heading}>{question.prompt}</h3>
-          <div className="km-video-options" role="group" aria-label="ตัวเลือกคำตอบ">
-            {question.options.map((option, i) => <button type="button" key={option} disabled={response !== undefined} aria-pressed={response === i}
-              className={response === undefined ? '' : question.answer === i ? 'km-chosen-correct' : response === i ? 'km-chosen-wrong' : ''} onClick={() => respond(i)}>{option}</button>)}
-          </div>
-          {response !== undefined && <p className="km-feedback" role="status"><strong>{response === question.answer ? 'ตอบถูกค่ะ' : `ยังไม่ถูก · คำตอบที่ถูกคือ ${question.options[question.answer]}`}</strong><br/>{question.explanation}</p>}
-          <div className="km-actions">
-            <button type="button" className="button primary" disabled={response === undefined} onClick={continueLesson}>เรียนต่อ</button>
-          </div>
-        </section>
-      </div>}
+      {question && active !== null && <QuestionDialog key={active} number={active + 1} title={question.prompt}>
+        <VideoChallenge question={question} passed={response !== undefined} onPass={respond} onContinue={continueLesson}/>
+      </QuestionDialog>}
     </div>
+    <VideoSettings media={media} disabled={active !== null}/>
     <div className="km-playback">
       <button type="button" className="button secondary" ref={playButton} disabled={active !== null} onClick={() => {
         if (playing) media.current?.pause();
@@ -210,22 +202,18 @@ function VideoSession() {
         onChange={event => { if (media.current) { setFinished(false); media.current.currentTime = Number(event.target.value); } }}/>
     </div>
     <details className="km-chapter-list">
-      <summary>ย้อนดูวิธีคำนวณทีละคน</summary>
-      {['อ่านพิกัด','รอบ 1','รอบ 2'].map((label,r)=>{
-        const start=[12,60,186][r], span=[6,15,13][r];
-        return <div key={label}><strong>{label}</strong>
-          {Array.from('ABCDEF').map((id,i)=>{
-            const at=start+i*span;
-            return <button type="button" key={id} disabled={!duration || active!==null || at>furthest}
-              onClick={()=>{if(media.current){setFinished(false); media.current.currentTime=at; play();}}}>{id} · {clock(at)}</button>
-          })}
-        </div>
-      })}
+      <summary>ย้อนดูช่วงในวิดีโอ</summary>
+      <div>{([['อ่านพิกัด', 15], ['ตั้งค่า K', 72], ['รอบแรก', 111], ['อัปเดต Centroid', 168], ['รอบที่สอง', 204], ['ตรวจการลู่เข้า', 265]] as const).map(([label, at]) =>
+        <button type="button" key={at} disabled={!duration || active !== null || at > furthest}
+          onClick={() => { if (media.current) { setFinished(false); media.current.currentTime = at; play(); } }}>{label} · {clock(at)}</button>)}</div>
     </details>
     <div className="km-answer-progress">
-      <span>ตอบแล้ว {answered}/{total} คำถาม</span>
+      <span>ผ่านแล้ว {answered}/{total} ด่าน</span>
       <progress className="progress-bar" aria-label="ความคืบหน้าการตอบคำถามวิดีโอ" max={total || 1} value={answered}/>
     </div>
+    <VideoQuestionTimes items={(duration ? cues : lessonCueTimes.map((time, index) => ({ time, index }))).map(({ time, index }) => ({
+      time, title: videoQuestions[index].title, done: answers[index] !== undefined,
+    }))}/>
     {finished && <VideoScore cues={cues} answers={answers} onRestart={() => {
       reset();
       playButton.current?.focus();

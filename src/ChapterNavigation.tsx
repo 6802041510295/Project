@@ -28,8 +28,8 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
         <Link className="toc-topic" aria-current={route.agglomerativeSection === id ? 'page' : undefined} to={agglomerativePath(id)} onClick={onNavigate}>
           <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
         </Link>
-        {id==='video' && afterLink}
       </li>)}</ol>
+      {afterLink}
     </nav>;
   }
   if (route.kmeansSection) {
@@ -40,8 +40,8 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
         <Link className="toc-topic" aria-current={route.kmeansSection === id ? 'page' : undefined} to={kmeansPath(id)} onClick={onNavigate}>
           <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
         </Link>
-        {id==='video' && afterLink}
       </li>)}</ol>
+      {afterLink}
     </nav>;
   }
   return <nav id="unit-nav" className="toc" aria-label="สารบัญบทเรียน">

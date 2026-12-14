@@ -51,13 +51,17 @@ export async function demoRequest(path:string, options:RequestInit={}) {
   }
   if(!viewer) return fail('sign_in_required');
   const id = viewer.id;
-  const progressKey = 'progress:'+id;
-  const videoKey = 'data:'+id;
+  const previousVideoKey = 'data:'+id;
+  const progressKey = 'progress:kmeans-social:'+id;
+  const videoKey = 'data:kmeans-social:'+id;
   const historyKey = 'course:'+id;
   if(path==='/api/learning/me') return reply({progress:read(progressKey)});
   if(path==='/api/learning/course'){
     const history = (read<string[]>(historyKey) ?? []).filter(isCoursePath);
-    const oldSections = read<Progress>(videoKey)?.sections ?? [];
+    const oldSections = [...new Set([
+      ...(read<Progress>(previousVideoKey)?.sections ?? []),
+      ...(read<Progress>(videoKey)?.sections ?? []),
+    ])];
     const previous = oldSections.flatMap(id => {
       const section = kmeansSections.find(section => section.id === id);
       return section ? [kmeansPath(section.id)] : [];
@@ -76,7 +80,8 @@ export async function demoRequest(path:string, options:RequestInit={}) {
     }
     const videoEvents = events.filter(event => event.type !== 'chapter');
     if(!videoEvents.length) return reply({saved:true});
-    const p:Progress=read<Progress>(videoKey)??{sections:[],seconds:[],ended:false,answers:{},firstSeenAt:now};
+    const previous = read<Progress>(previousVideoKey);
+    const p:Progress=read<Progress>(videoKey)??{sections:previous?.sections??[],seconds:[],ended:false,answers:{},firstSeenAt:previous?.firstSeenAt??now};
     for(const e of videoEvents){
       if(e.type==='visit') p.sections=[...new Set([...p.sections,e.section])];
       if(e.type==='video'){p.seconds=[...new Set([...p.seconds,...e.seconds])];p.ended ||= e.ended;}

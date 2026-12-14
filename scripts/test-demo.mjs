@@ -19,7 +19,7 @@ const course='/api/learning/course', events='/api/learning/events';
 await call(register,credentials);
 const learnerId=(await call(session)).viewer.id;
 await call(register,credentials,400);
-await call(events,{learnerId,events:[{type:'answer',question:0,choice:0},{type:'video',seconds:[1,1,2],ended:false},{type:'visit',section:'video'}]});
+await call(events,{learnerId,events:[{type:'answer',question:0,choice:2},{type:'video',seconds:[1,1,2],ended:false},{type:'visit',section:'video'}]});
 const legacyVideo='/lessons/4/4.4.1/video';
 assert.deepEqual((await call(course)).history,[legacyVideo]);
 const openChapter=path=>call(events,{learnerId,events:[{type:'chapter',path}]});

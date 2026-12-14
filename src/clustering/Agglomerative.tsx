@@ -1,5 +1,7 @@
 import { PairSteps } from './PairSteps';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { agglomerativePath } from '../model';
 import { Dendrogram } from './Dendrogram';
 import { clusterDistance, clusterName, distance, mergeClusters, points, rounded } from './agglomerativeMath';
 import type { Linkage } from './agglomerativeMath';
@@ -12,7 +14,7 @@ export const methods = {
 } as const;
 const colors = ['#6940c7', '#13705d', '#ad491b', '#2862ae'];
 
-export function AgglomerativeExperiment({ view, onPractice, resume }: { onPractice?: (method:Linkage)=>void; resume?:boolean; view: 'distance' | 'lab' | 'dendrogram' | 'cut' }) {
+export function AgglomerativeExperiment({ view }: { view: 'distance' | 'lab' | 'dendrogram' | 'cut' }) {
   const [method, setMethod] = useState<Linkage>('single');
   const [round, setRound] = useState(view === 'cut' ? points.length - 1 : 0);
   const [pair, setPair] = useState<[number, number]>([0, 1]);
@@ -63,6 +65,12 @@ export function AgglomerativeExperiment({ view, onPractice, resume }: { onPracti
         <div style={{display:'flex',gap:6,margin:'10px 0'}} aria-hidden="true">{stages.map((_,i)=><span key={i} style={{background:i<=round?'#087862':'#cce6dd',height:6,borderRadius:5,flex:1}}/>)}</div>
         {completed ? <span>รวม {clusterName(completed.left)} กับ {clusterName(completed.right)} ที่ระดับ {rounded(completed.height)}</span> : 'A, B, C และ D เริ่มคนละกลุ่ม ดูคู่ที่มีค่าต่ำสุดในตาราง'}
       </div>}
+      {view==='lab' && <div className="agg-toolbar agg-round-actions" role="group" aria-label="เปลี่ยนขั้นการสาธิต">
+        <button className="button secondary" type="button" disabled={!round} onClick={()=>goTo(round-1)}>ย้อนกลับ</button>
+        {next ? <button className="button primary" type="button" onClick={()=>goTo(round+1)}>ขั้นถัดไป · รวม {clusterName(next.left)} กับ {clusterName(next.right)}</button> :
+          <Link className="button primary" to={agglomerativePath('practice')} state={{ method }}>เริ่มฝึกเอง</Link>}
+        {round>0 && <button className="button secondary" type="button" onClick={reset}>ดูใหม่</button>}
+      </div>}
       <div className="agg-grid">
         <div className="agg-box">
           <h4>กลุ่มลูกค้าบนแกน X</h4>
@@ -106,11 +114,5 @@ export function AgglomerativeExperiment({ view, onPractice, resume }: { onPracti
         <details key={round+method}><summary>ดูที่มาของค่า {rounded(next.height)} ทีละขั้น</summary><PairSteps a={next.left} b={next.right} method={method}/></details>
 
       </div></>}
-      {view==='lab' && <div className="agg-toolbar">
-        <button className="button secondary" disabled={!round} onClick={()=>goTo(round-1)}>ย้อนกลับ</button>
-        {next ? <button className="button primary" onClick={()=>goTo(round+1)}>ขั้นถัดไป · รวม {clusterName(next.left)} กับ {clusterName(next.right)}</button> :
-          <button className="button primary" onClick={()=>onPractice?.(method)}>{resume?'กลับไปฝึกต่อ':'เริ่มฝึกเอง'}</button>}
-        {round>0 && <button className="button secondary" onClick={reset}>ดูใหม่</button>}
-      </div>}
     </section>;
 }

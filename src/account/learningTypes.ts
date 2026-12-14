@@ -1,7 +1,7 @@
 import type { KMeansSectionId } from '../model';
 
 export const KMEANS_VIDEO_SECONDS = 324;
-export const KMEANS_VIDEO_CUE_TIMES = [11, 47, 59, 89, 149, 185, 293] as const;
+export const KMEANS_VIDEO_CUE_TIMES = [72, 93, 162, 189, 282] as const;
 export const MIN_PASSWORD_LENGTH = 8;
 
 export type Viewer = { id: string; name: string; role: 'student' | 'instructor'; method: 'chatgpt' | 'email' | 'password' | 'google' };

@@ -53,21 +53,22 @@ export const agglomerativeSections = [
   { id: 'principle', title: 'หลักการรวมกลุ่ม' },
   { id: 'distance', title: 'การสร้างตารางระยะทาง' },
   { id: 'linkage', title: 'เกณฑ์วัดระยะระหว่างกลุ่ม (Linkage)' },
+  { id: 'video', title: 'วิดีโอ' },
   { id: 'lab', title: 'ขั้นตอนการทำงานและการทดลอง' },
+  { id: 'practice', title: 'ฝึกคำนวณเอง' },
   { id: 'dendrogram', title: 'การสร้างเดนโดรแกรม' },
   { id: 'cut', title: 'การหาจำนวนกลุ่ม (K)' },
   { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
-  { id: 'video', title: 'วิดีโอ' },
 ] as const;
 export type AgglomerativeSectionId = typeof agglomerativeSections[number]['id'];
 export const kmeansSections = [
   { id: 'definition', title: 'K-Means คืออะไร' },
   { id: 'principle', title: 'หลักการทำงานของ K-Means' },
   { id: 'steps', title: 'ขั้นตอนการทำงาน' },
+  { id: 'video', title: 'วิดีโอ' },
   { id: 'lab', title: 'ทดลอง K-Means (Interactive)' },
   { id: 'applications', title: 'การประยุกต์ใช้งาน' },
   { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
-  { id: 'video', title: 'วิดีโอ' },
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 

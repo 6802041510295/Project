@@ -1,0 +1,15 @@
+.km-video-game fieldset { min-width:0; border:0; padding:0; margin:0; }
+.km-video-game-plot { position:relative; width:min(100%,28rem); margin:.3rem auto; border:1px solid #e1d6f5; background:#fbf9ff; border-radius:12px; }
+.km-video-game-plot svg { width:100%; display:block; }
+.km-video-game-plot svg path { stroke:#ded5ed; stroke-width:1; }
+.km-video-game-plot svg text { font-size:9px; fill:#594879; }
+.km-video-game-point { position:absolute; transform:translate(-50%,-50%); border:2px solid #d8c5f4; border-radius:50%; width:2rem; height:2rem; padding:0; background:#fff; color:#543691; font-weight:700; }
+.km-video-game-point[aria-pressed="true"] { background:#7045d8; color:#fff; }
+.km-video-distance-options { display:grid; gap:.4rem; margin:.5rem 0; }
+.km-video-distance-options button { position:relative; overflow:hidden; min-height:2.75rem; display:flex; justify-content:space-between; align-items:center; padding:.5rem; border:2px solid #e6dbf6; border-radius:9px; color:#382465; background:#faf7ff; font:inherit; }
+.km-video-distance-options button[aria-pressed="true"] { border-color:#7045d8; background:#eee5ff; }
+.km-video-distance-options i { position:absolute; bottom:0; height:4px; left:0; border-radius:3px; }
+.km-video-game-coordinates { display:flex; flex-wrap:wrap; gap:.5rem; margin:.6rem 0; }
+.km-video-game-coordinates span { padding:.35rem .6rem; background:#efe6ff; border-radius:8px; }
+.km-video-game-coordinates label { display:grid; flex:1 1 9rem; gap:.25rem; }
+.km-video-game-coordinates input { min-width:0; width:100%; padding:.45rem; border:1px solid #d4c2ef; border-radius:7px; font:inherit; }

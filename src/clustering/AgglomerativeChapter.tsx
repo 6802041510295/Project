@@ -1,6 +1,4 @@
-import clip from '../assets/agglomerative.mp4';
-import { useRef } from 'react';
-import { PlayCircle, Play, Pause } from 'lucide-react';
+import { AgglomerativeVideo } from './AgglomerativeVideo';
 import { GroupPicture } from './GroupPicture';
 import { MergePractice } from './MergePractice';
 import { useState } from 'react';
@@ -34,62 +32,10 @@ function LinkageExample() {
   </section>;
 }
 
-function LessonPlayer(){
-  const video = useRef<HTMLVideoElement>(null);
-  const [covered, setCovered] = useState(true);
-  const [playing,setPlaying] = useState(false);
-  const [time,setTime] = useState(0);
-  const [duration,setDuration] = useState(0);
-  const [error,setError] = useState(false);
-  function clock(t:number) {
-    return Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0');
-  }
-  function toggle(){
-    const el = video.current;
-    if (!el) return;
-    if (!el.paused) el.pause();
-    else el.play().catch(e=>{if(e.name !== 'AbortError') setError(true)});
-  }
-  return <>
-    <div className="agg-player">
-    <video ref={video} aria-label="Agglomerative Clustering" controls={!covered} playsInline preload="metadata" src={clip}
-      onDurationChange={({currentTarget:v})=>setDuration(Number.isFinite(v.duration)?v.duration:0)}
-      onTimeUpdate={({currentTarget:v})=>setTime(v.currentTime)}
-      onPlay={()=>{setCovered(false);setPlaying(true);setError(false)}}
-      onPause={()=>setPlaying(false)} onError={()=>setError(true)}
-      onEnded={()=>{setCovered(true);setPlaying(false)}}/>
-    {covered && <button type="button" className="agg-play-cover" aria-label="เล่นวิดีโอ Agglomerative Clustering"
-      onClick={toggle}>
-      <span>Agglomerative</span>
-      <span>Clustering</span>
-      <PlayCircle aria-hidden="true" strokeWidth={1.5}/>
-    </button>}
-    </div>
-    <div className="km-playback" style={{marginTop:12}}>
-      <button type="button" className="button secondary" onClick={toggle}>
-        {playing ? <Pause size={17}/> : <Play size={17}/>} {playing ? 'หยุดชั่วคราว' : 'เล่นวิดีโอ'}
-      </button>
-      <span>{clock(time)} / {duration ? clock(duration) : '—'}</span>
-      <input type="range" aria-label="ตำแหน่งวิดีโอ" min={0} max={duration || 1} step={0.05}
-        value={time} disabled={!duration} onChange={event=>{
-          if (!video.current) return;
-          setCovered(false);
-          video.current.currentTime=Number(event.target.value);
-          setTime(video.current.currentTime);
-        }}/>
-    </div>
-    {error && <p role="alert">เล่นวิดีโอไม่ได้ กรุณาลองอีกครั้ง</p>}
-  </>
-}
-
 const content = {
-  video: () => <div style={{minWidth:0}}>
-    <LessonPlayer/>
-    <p>4 นาที 27 วินาที · วิดีโอไม่มีเสียง</p>
-  </div>,
+  video: AgglomerativeVideo,
   definition: () => <>
     <p>เริ่มจากจุดละกลุ่ม แล้วรวมคู่ที่ใกล้กันทีละคู่จนเหลือกลุ่มเดียว</p>
-    <Link className="button primary" to={agglomerativePath('video')}><PlayCircle size={20}/> ดูวิดีโอ · 4:27 นาที</Link>
     <GroupPicture/>
     <Link className="button secondary" to="/quiz/pre/4/4.4.2">แบบทดสอบก่อนเรียน</Link>
   </>,
@@ -106,9 +52,9 @@ const content = {
     <LinkageExample/>
   </>,
   lab: () => <>
-
-    <MergePractice/>
+    <div className="mp"><AgglomerativeExperiment view="lab"/></div>
   </>,
+  practice: MergePractice,
   dendrogram: () => <>
     <p>แกนนอนแสดงรายการข้อมูล แกนตั้งแสดงระดับที่รวมกลุ่ม กดเลือกรอบแล้วดูว่าเส้นแนวนอนเชื่อมคู่ใดและอยู่ที่ความสูงเท่าไร</p>
     <AgglomerativeExperiment view="dendrogram"/>
@@ -147,7 +93,7 @@ export function AgglomerativeChapter({ section }: { section: AgglomerativeSectio
     </article>
     <nav className="lesson-navigation km-topic-actions" aria-label="เปลี่ยนหัวข้อ Agglomerative">
       {previous ? <Link className="button secondary" to={agglomerativePath(previous.id)}>หัวข้อก่อนหน้า</Link> : <button className="button secondary" type="button" disabled>หัวข้อก่อนหน้า</button>}
-      {section === 'video' ? <Link className="button primary" to="/quiz/post/4/4.4.2">แบบทดสอบหลังเรียน</Link> : next ? <Link className="button primary" to={agglomerativePath(next.id)}>หัวข้อถัดไป</Link> : <Link className="button secondary" to={agglomerativePath()}>กลับไปต้นบท</Link>}
+      {next ? <Link className="button primary" to={agglomerativePath(next.id)}>หัวข้อถัดไป</Link> : <Link className="button primary" to="/quiz/post/4/4.4.2">แบบทดสอบหลังเรียน</Link>}
     </nav>
   </>;
 }
