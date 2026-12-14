@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { demoRequest } from '../demo';
+import { useId, useState } from 'react';
 import { LogIn, LogOut, Mail } from 'lucide-react';
 import { signOutPath } from './LearningSession';
 import type { Viewer } from './learningTypes';
@@ -13,7 +14,7 @@ const messages: Record<string, string> = {
 };
 
 async function emailAction(action: 'request' | 'redeem' | 'sign-out', body: object) {
-  const response = await fetch(`/api/auth/email/${action}`, {
+  const response = await demoRequest(`/api/auth/email/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -23,13 +24,14 @@ async function emailAction(action: 'request' | 'redeem' | 'sign-out', body: obje
   return (typeof data?.error === 'string' && messages[data.error]) || 'ดำเนินการไม่สำเร็จ กรุณาลองใหม่';
 }
 
-export function EmailSignIn({ enabled, returnTo }: { enabled: boolean; returnTo: string | null }) {
-  const [email, setEmail] = useState('');
+export function EmailSignIn({ enabled, returnTo, initialEmail }: { initialEmail?: string; enabled: boolean; returnTo: string | null }) {
+  const emailId = useId();
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
-  return <section className="email-sign-in" aria-labelledby="email-sign-in-title">
-    <h3 id="email-sign-in-title"><Mail size={19} aria-hidden="true"/> เข้าสู่ระบบด้วยอีเมล</h3>
+  return <section className="email-sign-in" aria-label="เข้าสู่ระบบด้วยอีเมล">
+    <h3><Mail size={19} aria-hidden="true"/> เข้าสู่ระบบด้วยอีเมล</h3>
     {enabled ? <form onSubmit={async event => {
       event.preventDefault();
       setBusy(true);
@@ -50,10 +52,10 @@ export function EmailSignIn({ enabled, returnTo }: { enabled: boolean; returnTo:
         <button className="button secondary" type="button" onClick={() => setSentTo('')}>ใช้อีเมลอื่นหรือขอลิงก์ใหม่</button>
       </> : <>
         <p>กรอกอีเมล แล้วเปิดลิงก์ยืนยันจากกล่องจดหมาย</p>
-        <label htmlFor="sign-in-email">อีเมล</label>
+        <label htmlFor={emailId}>อีเมล</label>
         <div className="email-sign-in-fields">
-          <input id="sign-in-email" type="email" name="email" autoComplete="email" required maxLength={254}
-            placeholder="you@example.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)}/>
+          <input id={emailId} type="email" name="email" autoComplete="email" required maxLength={254}
+            placeholder="you@gmail.com" value={email} disabled={busy} onChange={event => setEmail(event.target.value)}/>
           <button className="button primary" type="submit" disabled={busy}>{busy ? 'กำลังส่ง…' : 'ส่งลิงก์เข้าสู่ระบบ'}</button>
         </div>
       </>}
@@ -110,7 +112,10 @@ export function EmailSignOut() {
       try {
         const error = await emailAction('sign-out', {});
         if (error) setFeedback(error);
-        else window.location.reload();
+        else {
+          window.history.replaceState(null, '', '#/login');
+          window.location.reload();
+        }
       } catch {
         setFeedback('ออกจากระบบไม่สำเร็จ กรุณาลองใหม่');
       } finally {

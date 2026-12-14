@@ -3,9 +3,9 @@ import type { ComponentType, ReactNode } from 'react';
 import { ChartNoAxesCombined, Clapperboard, ClipboardList, FlaskConical, MessageCircleQuestion, Play, RotateCcw, SlidersHorizontal, Trophy } from 'lucide-react';
 import type { ActivityId, QuizMode } from './model';
 
-function ActivityCard({ id, title, english, icon: Icon, children }: { id: ActivityId; title: string; english: string; icon: ComponentType<{ size: number }>; children: ReactNode }) {
+function ActivityCard({ id, title, english, icon: Icon, children }: { id: ActivityId; title: string; english?: string; icon: ComponentType<{ size: number }>; children: ReactNode }) {
   return <section id={`chapter-${id}`} className={`panel chapter-activity ${id}`} aria-labelledby={`title-${id}`}>
-    <div className="activity-heading"><span className="activity-icon"><Icon size={22}/></span><div><h2 id={`title-${id}`}>{title}</h2><p>{english}</p></div></div>
+    <div className="activity-heading"><span className="activity-icon"><Icon size={22}/></span><div><h2 id={`title-${id}`}>{title}</h2>{english && <p>{english}</p>}</div></div>
     {children}
   </section>;
 }
@@ -49,7 +49,7 @@ export function VideoPlaceholder() {
   const videos = ['วิดีโอภาพรวมบทเรียน', 'วิดีโอทบทวนบทเรียน'];
   const choiceGroup = useId();
 
-  return <ActivityCard id="video" title="วิดีโอประกอบบทเรียน" english="Video Learning" icon={Clapperboard}>
+  return <ActivityCard id="video" title="วิดีโอ" icon={Clapperboard}>
     <div className="video-layout">
       <div className="video-placeholder">
         <span className="video-play-mark" aria-hidden="true"><Play size={27}/></span>

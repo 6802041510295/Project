@@ -1,0 +1,14 @@
+.gp-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.gp-card{padding:clamp(10px,1.6vw,22px);border:1px solid #ded7ef;border-radius:20px;background:white;color:#2a2346}
+.gp-card header,.gp-nav,.gp-nav button{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.gp-card header{justify-content:space-between;gap:4px;font-size:clamp(15px,1.45vw,19px)}
+.gp-card header span{font-size:.88em;font-weight:500}
+.gp-card svg{display:block;width:100%;max-width:470px;margin:12px auto}
+.gp-card footer{text-align:center;font-weight:600;font-size:1.05rem}
+.gp-nav{margin-top:16px;gap:16px}
+.gp-nav button{font:inherit;padding:9px 14px;border-radius:12px;background:#f2edff;color:#5b2ab2;border:0;cursor:pointer;min-height:44px}
+.gp-nav button:last-child{background:#6333be;color:white}
+.gp-nav button:disabled{opacity:.45;cursor:default}
+.gp-nav span{font-size:14px}
+@media(max-width:760px){.gp-pair{grid-template-columns:1fr}.gp-nav{gap:8px}.gp-nav button{padding:8px 10px}}
+@media(prefers-reduced-motion:no-preference){.gp-focus{animation:gp-in .35s ease-out}@keyframes gp-in{from{opacity:.15}to{opacity:1}}}

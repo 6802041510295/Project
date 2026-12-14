@@ -20,6 +20,7 @@ export const assessments = sqliteTable('kmeans_assessments', {
   mode: text('mode', { enum: ['pre', 'post'] }).notNull(),
   score: integer('score').notNull(),
   submittedAt: text('submitted_at').notNull(),
+  choices: text('choices'),
 }, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
 
 export const agglomerativeAssessments = sqliteTable('agglomerative_assessments', {
@@ -27,6 +28,7 @@ export const agglomerativeAssessments = sqliteTable('agglomerative_assessments',
   mode: text('mode', { enum: ['pre', 'post'] }).notNull(),
   score: integer('score').notNull(),
   submittedAt: text('submitted_at').notNull(),
+  choices: text('choices'),
 }, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
 
 export const clusteringAssessments = sqliteTable('clustering_assessments', {
@@ -34,6 +36,7 @@ export const clusteringAssessments = sqliteTable('clustering_assessments', {
   mode: text('mode', { enum: ['pre', 'post'] }).notNull(),
   score: integer('score').notNull(),
   submittedAt: text('submitted_at').notNull(),
+  choices: text('choices'),
 }, table => [primaryKey({ columns: [table.learnerId, table.mode] })]);
 
 export const videoSeconds = sqliteTable('video_seconds', {
@@ -90,3 +93,10 @@ export const passwordAttempts = sqliteTable('password_attempts', {
   index('password_attempt_network').on(table.network, table.attemptedAt),
   index('password_attempt_time').on(table.attemptedAt),
 ]);
+
+export const unitPretests = sqliteTable('unit_pretests', {
+  learner: text('learner_id').notNull(),
+  unit: text('unit').notNull(),
+  score: integer('score').notNull(),
+  submittedAt: text('submitted_at').notNull(),
+}, t => [primaryKey({ columns: [t.learner, t.unit] })]);

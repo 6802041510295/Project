@@ -1,13 +1,14 @@
+import { pretest, usePretest } from './assessment/pretest';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { HashRouter, Navigate, useLocation } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
 import { Shell } from './Shell';
-import { Home, LearningProgress, Lessons } from './Overview';
+import { Home, LearningProgress } from './Overview';
 import { Account } from './account/Account';
 import { LearningSaveNotice, LearningSession, useLearningSession } from './account/LearningSession';
 import { accountPath, signInReturnPath } from './account/lessonAccess';
-import { LoginFrame } from './account/PasswordSignIn';
+import { LoginFrame, PasswordSignIn } from './account/PasswordSignIn';
 import { Assessment } from './assessment/Assessment';
 import { activityIds, clusteringUnit, routeFromPath } from './model';
 import type { ReadingSection } from './model';
@@ -26,7 +27,10 @@ function App() {
   const location = useLocation();
   const route = useMemo(() => routeFromPath(location.pathname), [location.pathname]);
   const { session, retrySession } = useLearningSession();
-  const canReadLesson = session.status === 'ready' && Boolean(session.viewer);
+  const test = route.unit !== undefined ? pretest(route) : undefined;
+  const learner = session.status === 'ready' && session.viewer?.role === 'student' ? session.viewer.id : undefined;
+  const before = usePretest(test?.api, learner);
+  const canReadLesson = before.status === 'done' && session.status === 'ready' && Boolean(session.viewer);
   const openLesson = route.unit !== undefined && canReadLesson;
   const [lessonModule, setLessonModule] = useState<typeof import('./Lesson')>();
   const [lessonFailed, setLessonFailed] = useState(false);
@@ -89,6 +93,11 @@ function App() {
         </div>}
     </LoginFrame>;
   }
+  if (location.pathname === '/' || location.pathname === '/login') {
+    return <PasswordSignIn emailSignIn={session.emailSignIn && session.viewer?.method !== 'chatgpt'}
+      googleSignIn={session.googleSignIn} chatGptSignIn={session.chatGptSignIn ?? true}
+      currentName={session.viewer?.name} googleError={null} returnTo="/home"/>;
+  }
   if (!session.viewer) {
     return route.page === 'account' ? <Account/> :
       <Navigate to={accountPath(signInReturnPath(location.pathname) ?? '/home')} replace/>;
@@ -96,7 +105,10 @@ function App() {
 
   let page;
   if (route.unit !== undefined) {
-    if (lessonModule) page = <lessonModule.Lesson route={route} reading={reading}/>;
+    if (before.status === 'required' && test) return <Navigate replace to={test.path} state={{lesson: location.pathname}}/>;
+    if (before.status === 'loading') page = <div className="panel account-panel" role="status">กำลังตรวจผลแบบทดสอบ…</div>;
+    else if (before.status === 'error') page = <div className="panel account-panel" role="alert">ตรวจผลแบบทดสอบไม่ได้ <button className="button secondary" onClick={before.retry}>ลองอีกครั้ง</button></div>;
+    else if (lessonModule) page = <lessonModule.Lesson route={route} reading={reading}/>;
     else if (lessonFailed) page = <div className="panel account-panel" role="status">
       เปิดบทเรียนไม่ได้ <button className="button secondary" type="button" onClick={() => window.location.reload()}>โหลดหน้าใหม่</button>
     </div>;
@@ -106,7 +118,7 @@ function App() {
   else if (route.page === 'progress') page = <LearningProgress/>;
   else if (route.page === 'account') page = <Account/>;
   else if (route.page === 'quiz') page = <Assessment path={location.pathname}/>;
-  else page = <Lessons/>;
+  else return <Navigate to="/home" state={{ openUnits: true }} replace/>;
   return <Shell route={route} reading={reading}>
     <motion.div key={route.unit ?? route.page} initial={{ opacity: .55 }} animate={{ opacity: 1 }} transition={{ duration: .24 }}><LearningSaveNotice/>{page}</motion.div>
   </Shell>;

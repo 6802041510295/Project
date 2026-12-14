@@ -46,19 +46,19 @@ async function reserveAttempt(request: Request, env: LearningEnv, email: string)
 
 export async function passwordAuthApi(request: Request, env: LearningEnv, path: string) {
   const action = path.slice('/api/auth/password/'.length);
-  if (action !== 'login' && action !== 'register' && action !== 'instructor') return error(404, 'not_found');
+  if (action !== 'login' && action !== 'register' && action !== 'instructor' && action !== 'reset') return error(404, 'not_found');
   if (request.method !== 'POST') return error(405, 'method_not_allowed');
   if (request.headers.get('Origin') !== new URL(request.url).origin) return error(403, 'origin_mismatch');
   if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return error(415, 'json_required');
 
-  const identity = action === 'instructor' ? await readIdentity(request, env) : null;
+  const identity = action === 'instructor' || action === 'reset' ? await readIdentity(request, env) : null;
   if (action === 'instructor' && (identity?.viewer.role !== 'instructor' || identity.viewer.method !== 'chatgpt')) {
     return error(403, 'verified_instructor_required');
   }
-  if (action !== 'instructor' && request.headers.get('oai-authenticated-user-id') && request.headers.get('oai-authenticated-user-email')) {
-    return error(409, 'chatgpt_session_active');
-  }
 
+  if (action === 'reset' && (identity?.viewer.method !== 'email' || !identity.verified || identity.viewer.role !== 'student')) {
+    return error(403, 'verified_email_required');
+  }
   const body = await readBody(request, 2048);
   const email = normalizedEmail(identity?.email ?? body?.email);
   const rawPassword = typeof body?.password === 'string' ? body.password : '';
@@ -85,6 +85,15 @@ export async function passwordAuthApi(request: Request, env: LearningEnv, path: 
 
   const salt = newToken().slice(0, 32);
   const hash = passwordHash(password, salt);
+  if (action === 'reset') {
+    const [updated] = await env.DB.batch([
+      env.DB.prepare(`UPDATE password_accounts SET password_hash = ?, salt = ?, email_verified = 1
+        WHERE email = ? AND user_id LIKE 'password:%' RETURNING user_id`).bind(hash, salt, email),
+      env.DB.prepare(`DELETE FROM email_sessions WHERE password_account IN
+        (SELECT user_id FROM password_accounts WHERE email = ? AND password_hash = ?)`).bind(email, hash),
+    ]);
+    return updated.results.length ? json({ saved: true }) : error(404, 'no_password_account');
+  }
   if (action === 'instructor' && identity) {
     const { id, name } = identity.viewer;
     await env.DB.batch([

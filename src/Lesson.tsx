@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { BookOpen, Image, List } from 'lucide-react';
 import { agglomerativePath, clusteringUnit, kmeansPath, lessonTopics, units, url } from './model';
@@ -10,16 +11,19 @@ import { ClusteringConcepts } from './clustering/Concepts';
 import { ClusteringApplications } from './clustering/Applications';
 import { ClusteringDistance, ClusteringEvaluation } from './clustering/Measures';
 import { AgglomerativeChapter } from './clustering/AgglomerativeChapter';
+import { coursePath, unitProgress } from './courseProgress';
+import { useCourseHistory, useLearningSession } from './account/LearningSession';
 
 export function LessonHeader({ index }: { index: number }) {
   const unit = units[index];
+  const { percent } = unitProgress(index, useCourseHistory());
   return <header className={`lesson-banner ${unit.color}`}>
     <div className="lesson-banner-inner">
       <div className="lesson-heading"><span className="lesson-number">UNIT {String(index + 1).padStart(2, '0')}</span><h1>{unit.thai}</h1><p>{unit.title}</p></div>
       <div className="lesson-banner-symbol" aria-hidden="true"><UnitIcon index={index}/></div>
     </div>
     <div className="lesson-banner-bottom">
-      <div className="lesson-progress"><span>ความคืบหน้าบทเรียน</span><Progress label={`ความคืบหน้าหน่วย ${index + 1}`}/><b>0%</b></div>
+      <div className="lesson-progress"><span>หัวข้อที่เปิดแล้ว</span><Progress label={`ความคืบหน้าหน่วย ${index + 1}`} value={percent}/><b>{percent}%</b></div>
       <Link className="button secondary" to={url('lessons')}><List size={17}/> กลับหน้ารวมบทเรียน</Link>
     </div>
   </header>;
@@ -67,7 +71,14 @@ export function LessonNavigation({ index }: { index: number }) {
 export function Lesson({ route, reading }: { route: ChapterRoute; reading: ReadingSection }) {
   const { unit, topic } = route;
   const navigate = useNavigate();
-  if (route.activity === 'quiz' && route.quizMode !== 'practice') {
+  const { record } = useLearningSession();
+  const redirectToQuiz = route.activity === 'quiz' && route.quizMode !== 'practice';
+  const showingChapter = unit !== clusteringUnit || !route.activity || route.kmeansSection || route.agglomerativeSection;
+  const visitedPath = showingChapter && !redirectToQuiz ? coursePath(route) : undefined;
+  useEffect(() => {
+    if (visitedPath) record({ type: 'chapter', path: visitedPath });
+  }, [record, visitedPath]);
+  if (redirectToQuiz) {
     return <Navigate replace to={route.quizMode === 'post' ? '/quiz/post' : '/quiz/pre'}/>;
   }
   const topics = lessonTopics(unit);

@@ -1,0 +1,94 @@
+import {registerHooks} from 'node:module'
+import {DatabaseSync} from 'node:sqlite'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith('.'))return next(s+'.ts',c);throw e}}})
+const {passwordAuthApi}=await import('./worker/passwordAuth.ts')
+const {digest}=await import('./worker/emailAuth.ts')
+const db=new DatabaseSync(':memory:')
+for(const f of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql'))) db.exec(fs.readFileSync('drizzle/'+f,'utf8'))
+const DB={prepare(q){return {bind(...a){return {all:()=>({results:db.prepare(q).all(...a)}),first:()=>db.prepare(q).get(...a)??null}}}},batch:ss=>ss.map(s=>s.all())}
+const email='test@example.org',token='a'.repeat(64)
+async function act(action,password,cookie=''){
+const path='/api/auth/password/'+action
+return passwordAuthApi(new Request('https://example.org'+path,{method:'POST',headers:{origin:'https://example.org','content-type':'application/json',cookie},body:JSON.stringify({email,name:'Tester',password})}),{DB},path)}
+const old='Before123!',fresh='After123!'
+assert.equal((await act('register',old)).status,200)
+assert.equal((await act('reset',fresh)).status,403)
+db.prepare('insert into email_sessions(token_hash,email,expires_at) values(?,?,?)').run(await digest(token),email,Math.floor(Date.now()/1000)+900)
+assert.equal((await act('reset',fresh,'__Host-dmi-email='+token)).status,200)
+assert.equal(db.prepare('select count(*) n from email_sessions where password_account is not null').get().n,0)
+assert.equal((await act('login',old)).status,401)
+assert.equal((await act('login',fresh)).status,200)
+console.log('PASS')
+const headers={'oai-authenticated-user-id':'demo','oai-authenticated-user-email':'demo@example.org','Content-Type':'application/json',origin:'https://example.org'}
+const path='/api/auth/password/login'
+const response=await passwordAuthApi(new Request('https://example.org'+path,{method:'POST',headers,body:JSON.stringify({email,password:fresh})}),{DB},path)
+assert.equal(response.status,200)
+const {readIdentity}=await import('./worker/learning.ts')
+headers.cookie=response.headers.get('set-cookie').split(';')[0]
+assert.equal((await readIdentity(new Request('https://example.org',{headers}),{DB})).viewer.method,'password')
+const {assessmentApi}=await import('./worker/assessment.ts')
+const {pretest}=await import('./src/assessment/pretest.ts')
+const {routeFromPath}=await import('./src/model.ts')
+for (const [lesson,topic,count] of [['4','clustering',10],['4/4.4.1/applications','kmeans',16],['4/4.4.2','agglomerative',15]]) {
+  assert.equal(pretest(routeFromPath('/lessons/'+lesson)).api,topic)
+  const endpoint='/api/assessment/'+topic+'/pre'
+  const run=(answers,h=headers)=>assessmentApi(new Request('https://example.org'+endpoint,{headers:h,method:answers?'POST':'GET',body:answers?JSON.stringify({answers}):undefined}),{DB},endpoint)
+  assert.equal((await (await run()).json()).result,null)
+  assert.equal((await run([0])).status,400)
+  const saved=await (await run(Array(count).fill(0))).json()
+  assert.ok(saved.result.submittedAt)
+  assert.deepEqual(await (await run()).json(),saved)
+  assert.deepEqual(await (await run(Array(count).fill(1))).json(),saved)
+  assert.equal((await (await run(undefined,{...headers,cookie:''})).json()).result,null)
+}
+for (const unit of [1,2,3,5]) {
+  for (const suffix of ['', '/'+unit+'.1', '/'+unit+'.1/video']) assert.equal(pretest(routeFromPath('/lessons/'+unit+suffix)),undefined)
+  const endpoint='/api/assessment/unit'+unit+'/pre'
+  assert.equal((await assessmentApi(new Request('https://example.org'+endpoint,{headers}),{DB},endpoint)).status,404)
+}
+console.log('Unit 4 only: passed')
+const {datasets}=await import('./src/kmeans/practiceData.ts')
+const {run}=await import('./src/kmeans/math.ts')
+assert.equal(pretest(routeFromPath('/lessons/4/4.4.1/lab/practice')).api,'kmeans')
+assert.equal(routeFromPath('/lessons/4/4.4.1/lab/practice').kmeansSection,'lab')
+assert.equal(datasets.length,4)
+for (const ds of datasets) {
+  const rounds=run(ds.points,ds.seedIndices.map(i=>ds.points[i]))
+  assert.equal(rounds.at(-1).stable,true)
+  for (const r of rounds) {
+    assert.equal(r.groups.length,ds.defaultK)
+    ds.points.forEach((p,i)=>{
+      const distances=r.centers.map(c=>Math.hypot(p.x-c.x,p.y-c.y))
+      assert.equal(distances.indexOf(Math.min(...distances)),r.assigned[i])
+      distances.forEach((d,j)=>assert.ok(Math.abs(d-r.distances[i][j])<1e-9))
+    })
+    r.groups.forEach((g,j)=>{
+      assert.ok(g.length)
+      for(const axis of ['x','y']) assert.equal(r.updated[j][axis],g.reduce((sum,p)=>sum+p[axis],0)/g.length)
+    })
+  }
+  console.log(ds.id,rounds.length,rounds.at(-1).groups.map(g=>g.map(p=>p.id).join('')))
+}
+
+for(const [topic,count] of [['clustering',10],['kmeans',16],['agglomerative',15]]) {
+  const send=async(mode,answers)=>{
+    const endpoint='/api/assessment/'+topic+'/'+mode
+    const res=await assessmentApi(new Request('https://example.org'+endpoint,{headers,method:answers?'POST':'GET',body:answers?JSON.stringify({answers}):undefined}),{DB},endpoint)
+    assert.equal(res.status,200)
+    return (await res.json()).result
+  }
+  assert.equal((await send('pre')).correct,undefined)
+  assert.equal(await send('post'),null)
+  const choices=Array.from({length:count},(_,i)=>i%4)
+  const summary=await send('post',choices)
+  assert.deepEqual(summary.selected,choices)
+  assert.equal(summary.correct.length,count)
+  assert.equal(summary.score,choices.filter((v,i)=>v===summary.correct[i]).length)
+  assert.deepEqual(await send('post'),summary)
+  assert.deepEqual(await send('post',summary.correct),summary)
+  db.exec("UPDATE "+topic+"_assessments SET choices=NULL WHERE mode='post'")
+  assert.deepEqual(await send('post'),{...summary,selected:null})
+  console.log('Review OK',topic,count)
+}

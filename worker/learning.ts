@@ -42,7 +42,8 @@ export function isInstructorEmail(email: string, env: LearningEnv) {
 
 export async function readIdentity(request: Request, env: LearningEnv) {
   const chat = chatIdentity(request);
-  const identity = chat ?? await readEmailIdentity(request, env);
+  const local = await readEmailIdentity(request, env);
+  const identity = local?.method === 'password' ? local : chat ?? local;
   if (!identity) return null;
   const { id, email, name, method, verified } = identity;
   const role = verified && isInstructorEmail(email, env) ? 'instructor' : 'student';

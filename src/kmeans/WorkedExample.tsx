@@ -268,7 +268,7 @@ export default function WorkedExample({ active, onPractice }: { active: boolean;
       )}</ul>
     </details>}
     {stage === 'result' && <div className="km-actions">
-      <button type="button" className="button primary" onClick={onPractice}>ไปลองคำนวณเอง</button>
+      <button type="button" className="button primary" onClick={onPractice}>ไปทำแบบฝึกหัด</button>
     </div>}
     {stage === 'assignment' && <details className="km-formula-key" onToggle={event => { if (event.currentTarget.open) setPlaying(false); }}>
       <summary>ดูตารางระยะและกลุ่ม A–I</summary>

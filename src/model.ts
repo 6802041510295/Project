@@ -37,16 +37,6 @@ export const units: Unit[] = [
     ] },
     { number: '4.5', title: 'การประเมินผลการจัดกลุ่ม' },
   ] },
-  { title: 'Association Rule', thai: 'การหากฎความสัมพันธ์', color: 'pink', topics: [
-    { number: '5.1', title: 'ความหมาย' },
-    { number: '5.2', title: 'การประยุกต์ใช้งาน' },
-    { number: '5.3', title: 'การจัดเตรียมข้อมูล' },
-    { number: '5.4', title: 'เกณฑ์การประเมินความสัมพันธ์' },
-    { number: '5.5', title: 'Algorithms', children: [
-      { number: '5.5.1', title: 'Apriori' },
-      { number: '5.5.2', title: 'FP-Growth' },
-    ] },
-  ] },
 ];
 
 export const activityIds = ['lab', 'video', 'quiz'] as const;
@@ -67,6 +57,7 @@ export const agglomerativeSections = [
   { id: 'dendrogram', title: 'การสร้างเดนโดรแกรม' },
   { id: 'cut', title: 'การหาจำนวนกลุ่ม (K)' },
   { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
+  { id: 'video', title: 'วิดีโอ' },
 ] as const;
 export type AgglomerativeSectionId = typeof agglomerativeSections[number]['id'];
 export const kmeansSections = [
@@ -74,8 +65,9 @@ export const kmeansSections = [
   { id: 'principle', title: 'หลักการทำงานของ K-Means' },
   { id: 'steps', title: 'ขั้นตอนการทำงาน' },
   { id: 'lab', title: 'ทดลอง K-Means (Interactive)' },
+  { id: 'applications', title: 'การประยุกต์ใช้งาน' },
   { id: 'limitations', title: 'ข้อดีและข้อจำกัด' },
-  { id: 'video', title: 'วิดีโอพร้อมคำถามระหว่างรับชม' },
+  { id: 'video', title: 'วิดีโอ' },
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 

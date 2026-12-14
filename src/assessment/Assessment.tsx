@@ -1,7 +1,9 @@
+import { demoRequest } from '../demo';
 import { useEffect, useRef, useState } from 'react';
-import { ClipboardList, ChevronRight, Lock, Trophy } from 'lucide-react';
+import { ClipboardList, ChevronRight, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
-import { units } from '../model';
+import { useLocation } from 'react-router-dom';
+import { url, kmeansPath, agglomerativePath } from '../model';
 import { questions } from './questions';
 import { agglomerativeQuestions } from './agglomerativeQuestions';
 import { clusteringQuestions } from './clusteringQuestions';
@@ -13,7 +15,7 @@ const modes = [
   { id: 'post', title: 'หลังเรียน', english: 'Post-test' },
 ] as const;
 type Mode = typeof modes[number]['id'];
-type Result = { score: number; submittedAt: string };
+type Result = { score: number; submittedAt: string; correct?: number[]; selected?: number[] | null };
 const topicRows = [
   { route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
   { route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
@@ -28,43 +30,29 @@ export function Assessment({ path }: { path: string }) {
   if ((modeId && !mode) || (unit && unit !== '4') || (topic && (!selectedTopic || !unit)) || rest.length) {
     return <Navigate to="/quiz" replace/>;
   }
-  const base = mode ? `/quiz/${mode.id}` : '/quiz';
-  return <section className="panel assessment" aria-labelledby="assessment-title">
+  const base = mode ? `/quiz/${mode.id}/4` : '/quiz';
+  return <section className={`panel assessment${mode ? '' : ' assessment-landing'}`} aria-labelledby="assessment-title">
     <header className="assessment-header">
       <span className="assessment-icon"><ClipboardList aria-hidden="true"/></span>
       <div><h1 id="assessment-title">แบบทดสอบ</h1><p>Chapter Quiz</p></div>
     </header>
+    {!mode && <p className="assessment-intro">เลือกแบบทดสอบก่อนเรียนหรือหลังเรียนเพื่อเริ่มประเมินความรู้</p>}
     <nav className="quiz-switch assessment-switch" aria-label="ประเภทแบบทดสอบ">
       {modes.map(item => <Link key={item.id} to={`/quiz/${item.id}`} aria-current={mode?.id === item.id ? 'page' : undefined}>
         <b>{item.title}</b><small>{item.english}</small>
       </Link>)}
     </nav>
-    {!mode && <p className="assessment-intro">เลือกแบบทดสอบก่อนเรียนหรือหลังเรียนเพื่อเริ่มประเมินความรู้</p>}
-    {mode && !unit && <>
-      <h2>เลือกหน่วยการเรียน</h2>
-      <ul className="assessment-list units">
-        {units.slice(0, 4).map((item, index) => <li key={item.title}>
-          {index === 3 ? <Link to={`${base}/4`}>
-            <span><small>หน่วยที่ 4</small><strong>{item.thai} ({item.title})</strong></span><ChevronRight aria-hidden="true"/>
-          </Link> : <div className="assessment-locked">
-            <span><small>หน่วยที่ {index + 1}</small><strong>{item.thai}</strong></span>
-            <span className="assessment-status"><Lock size={14} aria-hidden="true"/> ยังไม่เปิด</span>
-          </div>}
-        </li>)}
-      </ul>
-    </>}
-    {mode && unit && !topic && <>
-      <Link className="assessment-back" to={base}>กลับไปเลือกหน่วย</Link>
+    {mode && !topic && <>
       <h2>หน่วยที่ 4 การจัดกลุ่มข้อมูล (Clustering)</h2>
       <ul className="assessment-list">
         {topicRows.map(({ route, title, bank }) => <li key={route}>
-          <Link to={`${base}/4/${route}`}>
+          <Link to={`${base}/${route}`}>
             <strong>{title}</strong><span className="assessment-status">{bank.length} ข้อ <ChevronRight size={17} aria-hidden="true"/></span>
           </Link>
         </li>)}
       </ul>
     </>}
-    {mode && selectedTopic && <Quiz key={`${mode.id}/${topic}`} mode={mode.id} title={mode.title} topic={selectedTopic}/>}
+    {mode && selectedTopic && <Quiz key={path} mode={mode.id} title={mode.title} topic={selectedTopic}/>}
   </section>;
 }
 
@@ -101,13 +89,59 @@ function CaseStudy({ index }: { index: number }) {
   </div>;
 }
 
+function QuestionContext({topic,index}:{topic:QuizTopic;index:number}) {
+  return <>
+        {topic.api === 'agglomerative' && <AgglomerativeContext number={index + 1}/>}
+        {topic.api === 'kmeans' && <CaseStudy key={index} index={index}/>}
+        {topic.api === 'clustering' && index === 9 && <div className="assessment-context assessment-table"><table>
+          <caption>ค่า Silhouette ของข้อมูล A–D</caption>
+          <thead><tr><th scope="col">ข้อมูล</th><th scope="col">ค่า Silhouette</th></tr></thead>
+          <tbody>{['0.80', '0.70', '0.90', '0.80'].map((value, i) => <tr key={i}><th scope="row">{'ABCD'[i]}</th><td>{value}</td></tr>)}</tbody>
+        </table></div>}
+  </>;
+}
+
+function Review({topic,result}:{topic:QuizTopic;result:Result}) {
+  const [wrongOnly,filter]=useState(false);
+  const {correct,selected}=result;
+  if(!correct) return null;
+  return <section className="post-review">
+    <div className="review-heading">
+      <h3>เฉลยรายข้อ</h3>
+      {selected && result.score<correct.length && <label><input type="checkbox" checked={wrongOnly} onChange={e=>filter(e.target.checked)}/> ดูเฉพาะข้อที่ผิด</label>}
+    </div>
+    {!selected && <p>ผลครั้งนี้บันทึกไว้เฉพาะคะแนนรวม จึงแสดงได้เฉพาะคำตอบที่ถูกต้อง</p>}
+    {topic.bank.map(([prompt,options],i)=>{
+      const choice=selected?.[i], right=correct[i], ok=choice===right;
+      if(wrongOnly && ok)return null;
+      const chart=topic.api==='agglomerative' && i===11;
+      return <article className="review-item" key={i}>
+        <div className="review-heading"><strong>ข้อ {i+1}</strong>
+          {selected && <b className={ok?'review-ok':'review-miss'}>{ok?'✓ ถูก':'✕ ผิด'}</b>}
+        </div>
+        <p>{prompt}</p>
+        {choice!==undefined && !ok && <div className="review-miss">คุณตอบ <b>{letters[choice]}.</b> {options[choice]}{chart && <DendrogramChoice index={choice}/>}</div>}
+        <div className="review-ok">{ok?'คุณตอบถูก':'เฉลย'} <b>{letters[right]}.</b> {options[right]}{chart && <DendrogramChoice index={right}/>}</div>
+        {(topic.api==='kmeans' && (customerTableQuestions.has(i+1)||i===0||i===10) ||
+          topic.api==='agglomerative' && [3,4,5,6,9,10,12,14].includes(i+1) ||
+          topic.api==='clustering' && i===9) && <details><summary>ดูข้อมูลประกอบโจทย์</summary><QuestionContext topic={topic} index={i}/></details>}
+      </article>;
+    })}
+  </section>;
+}
+
 async function loadResult(endpoint: string, options?: RequestInit) {
-  const response = await fetch(endpoint, { cache: 'no-store', ...options });
+  const response = await demoRequest(endpoint, { cache: 'no-store', ...options });
   if (!response.ok) throw new Error('Assessment request failed');
   return (await response.json() as { result: Result | null }).result;
 }
 
 function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTopic }) {
+  const location = useLocation();
+  const defaultLesson = topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
+  const video = topic.api === 'kmeans' ? kmeansPath('video') : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
+  const requested = location.state?.lesson;
+  const target = typeof requested === 'string' && requested.startsWith('/lessons/') ? requested : defaultLesson;
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [result, setResult] = useState<Result | null>();
@@ -129,6 +163,10 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
     });
     return () => controller.abort();
   }, [endpoint, lookup]);
+
+  useEffect(()=>{
+    if(result && mode==='post')document.getElementById('assessment-title')?.scrollIntoView({block:'start'});
+  },[result,mode]);
 
   async function submit() {
     if (saving || count !== total) return;
@@ -159,21 +197,21 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
       <p>โหลดสถานะแบบทดสอบไม่ได้</p>
       <button className="button secondary" onClick={() => { setLoadFailed(false); setLookup(value => value + 1); }}>ลองอีกครั้ง</button>
     </div> : result === undefined ? <p role="status">กำลังโหลดแบบทดสอบ…</p>
-      : result ? <div className="assessment-result" role="status">
+      : result ? <><div className="assessment-result" role="status">
         <Trophy aria-hidden="true"/><div><h3>บันทึกคะแนน{title}แล้ว</h3><p>ถูก {result.score} ข้อ · ผิด {total - result.score} ข้อ</p></div>
         <strong>{result.score} / {total}</strong>
-      </div> : <>
+        {mode === 'post' && <Link className="button primary" replace to={video}>ไปดูวิดีโอ</Link>}
+        {mode === 'pre' && <Link className="button primary" replace to={target}>เริ่มเรียน {topic.title}</Link>}
+      </div>
+      {mode==='post' && <Review topic={topic} result={result}/>}
+      </> : <>
+        {mode==='post' && <p className="assessment-intro">ใช้ข้อสอบชุดเดียวกับก่อนเรียน ส่งคำตอบแล้วดูเฉลยรายข้อได้</p>}
+        {mode === 'pre' && <p className="assessment-intro">ตอบให้ครบ {total} ข้อแล้วกดส่งคำตอบเพื่อเริ่มเรียน ทำครั้งเดียว ไม่มีคะแนนขั้นต่ำ</p>}
         <div className="quiz-progress">
           <span>{title}</span><b>ตอบแล้ว {count} / {total} ข้อ</b>
           <progress className="progress-bar" aria-label="จำนวนข้อที่ตอบแล้ว" value={count} max={total}/>
         </div>
-        {topic.api === 'agglomerative' && <AgglomerativeContext number={index + 1}/>}
-        {topic.api === 'kmeans' && <CaseStudy key={index} index={index}/>}
-        {topic.api === 'clustering' && index === 9 && <div className="assessment-context assessment-table"><table>
-          <caption>ค่า Silhouette ของข้อมูล A–D</caption>
-          <thead><tr><th scope="col">ข้อมูล</th><th scope="col">ค่า Silhouette</th></tr></thead>
-          <tbody>{['0.80', '0.70', '0.90', '0.80'].map((value, i) => <tr key={i}><th scope="row">{'ABCD'[i]}</th><td>{value}</td></tr>)}</tbody>
-        </table></div>}
+        <QuestionContext topic={topic} index={index}/>
         <fieldset ref={question} tabIndex={-1} className="question-card assessment-question" disabled={saving}>
           <legend>ข้อ {index + 1} / {total}</legend>
           <p id="assessment-prompt">{prompt}</p>

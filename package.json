@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build --outDir .client.local && node scripts/build-worker.mjs",
-    "build:vercel": "npm run build && node scripts/build-vercel.mjs",
+    "build": "tsc --noEmit && vite build",
+    "build:vercel": "npm run build",
     "preview": "vite preview --outDir .client.local --host 0.0.0.0",
     "db:generate": "drizzle-kit generate"
   },

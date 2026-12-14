@@ -7,7 +7,7 @@ import { learningGet, signOutPath, useLearningSession } from './LearningSession'
 import { KMEANS_VIDEO_CUE_TIMES, KMEANS_VIDEO_SECONDS } from './learningTypes';
 import type { LearnerSummary, LearningSummary, Viewer } from './learningTypes';
 import { EmailLinkConfirmation, EmailSignOut } from './EmailSignIn';
-import { InstructorPassword, LoginFrame, PasswordSignIn } from './PasswordSignIn';
+import { AccountPassword, LoginFrame, PasswordSignIn } from './PasswordSignIn';
 import './account.css';
 
 const dateFormatter = new Intl.DateTimeFormat('th-TH', {
@@ -71,8 +71,9 @@ export function Account() {
 
 function SignedIn({ viewer }: { viewer: Viewer }) {
   return <>
+    {viewer.method === 'email' && viewer.role === 'student' && <AccountPassword reset/>}
     {viewer.role === 'instructor' ? <InstructorReport/> : <StudentProgress/>}
-    {viewer.role === 'instructor' && viewer.method === 'chatgpt' && <InstructorPassword/>}
+    {viewer.role === 'instructor' && viewer.method === 'chatgpt' && <AccountPassword/>}
     <div className="account-actions">
       <Link className="button primary" to={kmeansPath()}>เปิดบทเรียน K-Means</Link>
       {viewer.method !== 'chatgpt' ? <EmailSignOut/>

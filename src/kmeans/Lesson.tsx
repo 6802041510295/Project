@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CirclePlay, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { clusteringUnit, kmeansPath, kmeansSections, url } from '../model';
 import type { KMeansSectionId } from '../model';
@@ -61,6 +61,7 @@ export function KMeansLesson({ section }: { section: KMeansSectionId }) {
         <div className="lesson-heading">
           <span className="lesson-number">หน่วยที่ 4 · การจัดกลุ่มข้อมูล</span>
           <h1>K-Means Clustering</h1>
+          {section !== 'video' && <Link className="km-video-shortcut" to={kmeansPath('video')}><CirclePlay size={20}/>วิดีโอ</Link>}
         </div>
         <div className="lesson-banner-symbol" aria-hidden="true"><UnitIcon index={clusteringUnit}/></div>
       </div>
@@ -78,7 +79,7 @@ export function KMeansLesson({ section }: { section: KMeansSectionId }) {
     {panel}
     <nav className="lesson-navigation km-topic-actions" aria-label="เปลี่ยนหัวข้อ K-Means">
       {previous ? <Link className="button secondary" to={kmeansPath(previous.id)}><ChevronLeft size={17}/> หัวข้อก่อนหน้า</Link> : <button type="button" className="button secondary" disabled><ChevronLeft size={17}/> หัวข้อก่อนหน้า</button>}
-      {next ? <Link className="button primary" to={kmeansPath(next.id)}>หัวข้อถัดไป <ChevronRight size={17}/></Link> : <Link className="button secondary" to={kmeansPath()}>กลับไปต้นบท</Link>}
+      {section === 'video' ? <Link className="button primary" to="/quiz/post/4/4.4.1">แบบทดสอบหลังเรียน</Link> : next ? <Link className="button primary" to={kmeansPath(next.id)}>หัวข้อถัดไป <ChevronRight size={17}/></Link> : <Link className="button secondary" to={kmeansPath()}>กลับไปต้นบท</Link>}
     </nav>
     <footer className="km-source">อ้างอิง · ใบเนื้อหาแนวคิดการจัดกลุ่มข้อมูลแบบไม่มีผู้สอน หัวข้อ 3–4 หน้า 3–6 ภาควิชาคอมพิวเตอร์ศึกษา มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</footer>
   </>;

@@ -17,3 +17,10 @@
 .agg-matrix mark { background: #eadbff; color: #49238c; padding: .15rem .4rem; border-radius: 5px; font-weight: 700; }
 .assessment-question .choices .agg-tree { min-width: min(210px, 100%); }
 @media (max-width: 640px) { .agg-grid { grid-template-columns: 1fr; } }
+.agg-player{position:relative;container-type:inline-size;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#08092a}
+.agg-player video,.agg-player .agg-play-cover{display:block;width:100%;height:100%}
+.agg-player .agg-play-cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;border:0;padding:0;cursor:pointer;color:white;background:radial-gradient(ellipse at 0 100%,#073b55,transparent 56%),radial-gradient(ellipse at 100% 0,#312065,transparent 56%),#08092a;font:700 9.6cqw/1.17 Prompt,sans-serif;letter-spacing:-.035em}
+.agg-player .agg-play-cover span+span{color:#31f1d1;font-size:1.22em}
+.agg-play-cover svg{margin-top:4cqw;width:7cqw;height:7cqw}
+.agg-play-cover:hover svg{color:#31f1d1}
+.agg-play-cover:focus-visible{outline:3px solid #31f1d1;outline-offset:-5px}

@@ -1,3 +1,8 @@
+import clip from '../assets/agglomerative.mp4';
+import { useRef } from 'react';
+import { PlayCircle, Play, Pause } from 'lucide-react';
+import { GroupPicture } from './GroupPicture';
+import { MergePractice } from './MergePractice';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { agglomerativePath, agglomerativeSections, clusteringUnit, url } from '../model';
@@ -29,18 +34,68 @@ function LinkageExample() {
   </section>;
 }
 
-const content = {
-  definition: () => <>
-    <p>Agglomerative Clustering คือการจัดกลุ่มแบบลำดับชั้นโดยไม่มีป้ายกำกับ เริ่มจากข้อมูลแต่ละจุดเป็นหนึ่งกลุ่ม แล้วค่อย ๆ รวมกลุ่มเข้าด้วยกัน จึงเลือกจำนวนกลุ่มได้หลังเห็นลำดับการรวม</p>
-    <div className="agg-grid">
-      <div className="agg-box"><h3>Agglomerative · ล่างขึ้นบน</h3><p>A | B | C | D → AB | CD → ABCD</p><p>เริ่มจากจุดเดี่ยวแล้วรวมขึ้นเป็นกลุ่มใหญ่</p></div>
-      <div className="agg-box"><h3>Divisive · บนลงล่าง</h3><p>ABCD → AB | CD → A | B | C | D</p><p>เริ่มจากกลุ่มใหญ่แล้วแบ่งลงเป็นกลุ่มย่อย</p></div>
+function LessonPlayer(){
+  const video = useRef<HTMLVideoElement>(null);
+  const [covered, setCovered] = useState(true);
+  const [playing,setPlaying] = useState(false);
+  const [time,setTime] = useState(0);
+  const [duration,setDuration] = useState(0);
+  const [error,setError] = useState(false);
+  function clock(t:number) {
+    return Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0');
+  }
+  function toggle(){
+    const el = video.current;
+    if (!el) return;
+    if (!el.paused) el.pause();
+    else el.play().catch(e=>{if(e.name !== 'AbortError') setError(true)});
+  }
+  return <>
+    <div className="agg-player">
+    <video ref={video} aria-label="Agglomerative Clustering" controls={!covered} playsInline preload="metadata" src={clip}
+      onDurationChange={({currentTarget:v})=>setDuration(Number.isFinite(v.duration)?v.duration:0)}
+      onTimeUpdate={({currentTarget:v})=>setTime(v.currentTime)}
+      onPlay={()=>{setCovered(false);setPlaying(true);setError(false)}}
+      onPause={()=>setPlaying(false)} onError={()=>setError(true)}
+      onEnded={()=>{setCovered(true);setPlaying(false)}}/>
+    {covered && <button type="button" className="agg-play-cover" aria-label="เล่นวิดีโอ Agglomerative Clustering"
+      onClick={toggle}>
+      <span>Agglomerative</span>
+      <span>Clustering</span>
+      <PlayCircle aria-hidden="true" strokeWidth={1.5}/>
+    </button>}
     </div>
+    <div className="km-playback" style={{marginTop:12}}>
+      <button type="button" className="button secondary" onClick={toggle}>
+        {playing ? <Pause size={17}/> : <Play size={17}/>} {playing ? 'หยุดชั่วคราว' : 'เล่นวิดีโอ'}
+      </button>
+      <span>{clock(time)} / {duration ? clock(duration) : '—'}</span>
+      <input type="range" aria-label="ตำแหน่งวิดีโอ" min={0} max={duration || 1} step={0.05}
+        value={time} disabled={!duration} onChange={event=>{
+          if (!video.current) return;
+          setCovered(false);
+          video.current.currentTime=Number(event.target.value);
+          setTime(video.current.currentTime);
+        }}/>
+    </div>
+    {error && <p role="alert">เล่นวิดีโอไม่ได้ กรุณาลองอีกครั้ง</p>}
+  </>
+}
+
+const content = {
+  video: () => <div style={{minWidth:0}}>
+    <LessonPlayer/>
+    <p>4 นาที 27 วินาที · วิดีโอไม่มีเสียง</p>
+  </div>,
+  definition: () => <>
+    <p>เริ่มจากจุดละกลุ่ม แล้วรวมคู่ที่ใกล้กันทีละคู่จนเหลือกลุ่มเดียว</p>
+    <Link className="button primary" to={agglomerativePath('video')}><PlayCircle size={20}/> ดูวิดีโอ · 4:27 นาที</Link>
+    <GroupPicture/>
     <Link className="button secondary" to="/quiz/pre/4/4.4.2">แบบทดสอบก่อนเรียน</Link>
   </>,
   principle: () => <>
-    <p>ในแต่ละรอบ ให้เปรียบเทียบคู่กลุ่มที่ยังเหลือ แล้วรวมคู่ที่มีค่าวัดต่ำที่สุด เมื่อเกิดกลุ่มใหม่ ใช้เกณฑ์ Linkage ที่เลือกคำนวณระยะใหม่เพื่อทำรอบถัดไป</p>
-    <div className="agg-panel"><h3>ตัวอย่างลูกค้า A–D</h3><p>เริ่มจาก A, B, C และ D แยกกัน คู่ A กับ B อยู่ใกล้กันที่สุดที่ระยะ 2 จึงรวมเป็น AB จากนั้นต้องวัดระยะของ AB ถึง C และ D ใหม่</p><div className="agg-groups"><span>A</span><span>B</span><span>C</span><span>D</span><strong>→</strong><span>AB</span><span>C</span><span>D</span></div></div>
+    <p>ลูกค้า A–D มีค่า Y เท่ากัน จึงดูระยะห่างบนแกน X ได้เลย</p>
+    <GroupPicture principle/>
   </>,
   distance: () => <>
     <p>วัดระยะยูคลิดของแต่ละคู่ แล้วใส่ผลลงในตาราง แถวและคอลัมน์เป็นข้อมูลชุดเดียวกัน ค่าบนแนวทแยงเป็น 0 และระยะ A ถึง B เท่ากับ B ถึง A</p>
@@ -51,8 +106,8 @@ const content = {
     <LinkageExample/>
   </>,
   lab: () => <>
-    <p>เริ่มจากจุดเดี่ยว → คำนวณระยะ → รวมคู่ที่มีค่าต่ำสุด → อัปเดตตาราง → ทำซ้ำจนเหลือกลุ่มเดียว ลองกดรวมทีละรอบแล้วสังเกตสีของสมาชิกและค่าที่ไฮไลต์</p>
-    <AgglomerativeExperiment view="lab"/>
+
+    <MergePractice/>
   </>,
   dendrogram: () => <>
     <p>แกนนอนแสดงรายการข้อมูล แกนตั้งแสดงระดับที่รวมกลุ่ม กดเลือกรอบแล้วดูว่าเส้นแนวนอนเชื่อมคู่ใดและอยู่ที่ความสูงเท่าไร</p>
@@ -68,7 +123,6 @@ const content = {
       <div className="agg-box"><h3>ข้อดี</h3><ul><li>เลือก K ภายหลังได้</li><li>ดูประวัติการรวมกลุ่มจากเดนโดรแกรมได้</li><li>เลือก Linkage ให้เหมาะกับรูปทรงข้อมูลได้</li></ul></div>
       <div className="agg-box"><h3>ข้อจำกัด</h3><ul><li>ตารางระยะทางใช้พื้นที่และเวลามากขึ้นเมื่อข้อมูลเพิ่ม</li><li>อัลกอริทึมไม่แยกกลุ่มที่รวมแล้ว หากข้อมูลผิดปกติทำให้รวมผิดในรอบต้น ผลอาจส่งต่อไปยังรอบถัดไป</li></ul></div>
     </div>
-    <Link className="button primary" to="/quiz/post/4/4.4.2">แบบทดสอบหลังเรียน</Link>
   </>,
 } satisfies Record<AgglomerativeSectionId, () => React.JSX.Element>;
 
@@ -93,7 +147,7 @@ export function AgglomerativeChapter({ section }: { section: AgglomerativeSectio
     </article>
     <nav className="lesson-navigation km-topic-actions" aria-label="เปลี่ยนหัวข้อ Agglomerative">
       {previous ? <Link className="button secondary" to={agglomerativePath(previous.id)}>หัวข้อก่อนหน้า</Link> : <button className="button secondary" type="button" disabled>หัวข้อก่อนหน้า</button>}
-      {next ? <Link className="button primary" to={agglomerativePath(next.id)}>หัวข้อถัดไป</Link> : <Link className="button secondary" to={agglomerativePath()}>กลับไปต้นบท</Link>}
+      {section === 'video' ? <Link className="button primary" to="/quiz/post/4/4.4.2">แบบทดสอบหลังเรียน</Link> : next ? <Link className="button primary" to={agglomerativePath(next.id)}>หัวข้อถัดไป</Link> : <Link className="button secondary" to={agglomerativePath()}>กลับไปต้นบท</Link>}
     </nav>
   </>;
 }

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BarChart3, Bell, BookOpen, ChevronDown, CirclePlay, ClipboardCheck, Database, FlaskConical, GitFork, GraduationCap, House, Menu, PanelLeftClose, PanelLeftOpen, Scan, ShoppingCart, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, Database, GitFork, GraduationCap, House, Menu, PanelLeftClose, PanelLeftOpen, Scan, X } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { units, url } from './model';
 import type { ReadingSection, Route } from './model';
 import { TableOfContents } from './ChapterNavigation';
 import { CourseArt } from './HeroGraphic';
 import { useLearningSession } from './account/LearningSession';
 
-const unitIcons = [Database, BarChart3, GitFork, Scan, ShoppingCart];
+const unitIcons = [Database, BarChart3, GitFork, Scan];
 
 export function UnitIcon({ index }: { index: number }) {
   const Icon = unitIcons[index];
@@ -19,61 +19,48 @@ export function Progress({ label, value = 0 }: { label: string; value?: number }
   return <progress className="progress-bar" aria-label={label} value={value} max={100}/>;
 }
 
-const activities = [
-  { id: 'lab', name: 'ทดลองปฏิบัติ', icon: FlaskConical, unit: 3 },
-  { id: 'video', name: 'วิดีโอการเรียนรู้', icon: CirclePlay, unit: 0 },
-  { id: 'quiz', name: 'แบบทดสอบ', icon: ClipboardCheck, unit: 0 },
-] as const;
-
-function ActivityLinks({ route, reading, onNavigate }: { route: Route; reading: ReadingSection; onNavigate?: () => void }) {
-  return activities.map(({ id, name, icon: Icon, unit }) => (
-    <Link key={id} to={id === 'quiz' ? url('quiz') : url('lessons', route.unit ?? unit, route.unit === undefined ? undefined : route.topic, id)} onClick={onNavigate}
-      aria-current={id === 'quiz' ? route.page === 'quiz' ? 'page' : undefined : route.unit !== undefined && reading === id ? 'location' : undefined}>
-      <Icon size={22}/><span>{name}</span>
-    </Link>
-  ));
-}
-
-function TopNavigation({ route, reading }: { route: Route; reading: ReadingSection }) {
-  return <nav aria-label="เมนูหลัก" className="top-nav">
-    <Link to={url('home')} aria-current={route.page === 'home' ? 'page' : undefined}><House size={22}/><span>หน้าแรก</span></Link>
-    <Link to={url('lessons')} aria-current={route.page === 'lessons' && reading === 'topic' ? 'page' : undefined}><BookOpen size={22}/><span>บทเรียน</span></Link>
-    <ActivityLinks route={route} reading={reading}/>
-  </nav>;
-}
-
-function GlobalSidebar({ route, reading, onNavigate }: { route: Route; reading: ReadingSection; onNavigate: () => void }) {
-  const [unitsOpen, setUnitsOpen] = useState(true);
-  return <nav id="unit-nav" className="global-sidebar" aria-label="เมนูด้านข้าง">
-    <Link to={url('home')} onClick={onNavigate} aria-current={route.page === 'home' ? 'page' : undefined} title="หน้าหลัก"><House size={22}/><span>หน้าหลัก</span></Link>
-    <div className="side-lessons">
-      <Link to={url('lessons')} onClick={onNavigate} aria-current={route.page === 'lessons' ? 'page' : undefined} title="บทเรียนทั้งหมด"><BookOpen size={22}/><span>บทเรียนทั้งหมด</span></Link>
-      <button className="side-unit-toggle" type="button" aria-label={unitsOpen ? 'ซ่อนรายชื่อบทเรียน' : 'แสดงรายชื่อบทเรียน'} aria-expanded={unitsOpen} aria-controls="side-units" onClick={() => setUnitsOpen(!unitsOpen)}><ChevronDown size={17}/></button>
-    </div>
-    <ul id="side-units" className="side-units" hidden={!unitsOpen}>
+function UnitMenu({ open, activeUnit, onToggle, onSelect }: { open: boolean; activeUnit?: number; onToggle: () => void; onSelect: () => void }) {
+  return <div className="side-unit-menu">
+    <button className="side-unit-menu-toggle" type="button" aria-expanded={open} aria-controls="side-units" onClick={onToggle}>
+      <BookOpen size={22} aria-hidden="true"/><span>บทเรียนทั้งหมด</span><ChevronDown className="side-unit-chevron" size={17} aria-hidden="true"/>
+    </button>
+    <ul id="side-units" className="side-units" hidden={!open}>
       {units.map((unit, index) => <li key={unit.title}>
-        <Link to={url('lessons', index)} onClick={onNavigate}><span>หน่วยที่ {index + 1}</span><span>{unit.thai}</span></Link>
+        <Link to={url('lessons', index)} onClick={onSelect} aria-current={activeUnit === index ? 'true' : undefined}>
+          <span className="side-unit-heading">หน่วยที่ {index + 1}</span>
+          <span className="side-unit-description">{unit.thai}</span>
+        </Link>
       </li>)}
     </ul>
+  </div>;
+}
+
+function GlobalSidebar({ route, unitMenu, onNavigate }: { route: Route; unitMenu: ReactNode; onNavigate: () => void }) {
+  return <nav id="unit-nav" className="global-sidebar" aria-label="เมนูด้านข้าง">
+    <Link to={url('home')} onClick={onNavigate} aria-current={route.page === 'home' ? 'page' : undefined} title="หน้าหลัก"><House size={22}/><span>หน้าหลัก</span></Link>
+    {unitMenu}
     <div className="side-extras">
-      <ActivityLinks route={route} reading={reading} onNavigate={onNavigate}/>
-      <Link to={url('progress')} onClick={onNavigate} aria-current={route.page === 'progress' ? 'page' : undefined} title="ความก้าวหน้าการเรียน"><BarChart3 size={22}/><span>ความก้าวหน้าการเรียน</span></Link>
+      <Link to={url('quiz')} onClick={onNavigate} aria-current={route.page === 'quiz' ? 'page' : undefined}>
+        <ClipboardCheck size={22} aria-hidden="true"/><span>แบบทดสอบ</span>
+      </Link>
     </div>
   </nav>;
 }
 
 export function Shell({ route, reading, children }: { route: Route; reading: ReadingSection; children: ReactNode }) {
   const isChapter = route.unit !== undefined;
+  const location = useLocation();
   const { session } = useLearningSession();
   const accountLabel = session.status === 'ready' && !session.viewer ? 'เข้าสู่ระบบ' : 'บัญชีการเรียน';
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [unitsOpen, setUnitsOpen] = useState(() => location.state?.openUnits === true);
   const drawerToggle = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!drawer) return;
-    sidebar.current?.querySelector('a')?.focus();
+    sidebar.current?.querySelector<HTMLElement>('a, .side-unit-menu-toggle')?.focus();
     function close(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
       setDrawer(false);
@@ -94,6 +81,14 @@ export function Shell({ route, reading, children }: { route: Route; reading: Rea
     setDrawer(false);
   };
 
+  const unitMenu = <UnitMenu open={unitsOpen} activeUnit={route.unit} onToggle={() => {
+    setUnitsOpen(!unitsOpen || collapsed);
+    setCollapsed(false);
+  }} onSelect={() => {
+    setUnitsOpen(false);
+    closeDrawer();
+  }}/>;
+
   return <>
     <a className="skip" href="#page-content" onClick={event => {
       event.preventDefault();
@@ -101,7 +96,6 @@ export function Shell({ route, reading, children }: { route: Route; reading: Rea
     }}>ข้ามไปที่เนื้อหา</a>
     <header className="topbar">
       <Link to={url('home')} className="brand" onClick={closeDrawer}><CourseArt index={0}/><span><b>Data Mining</b><small>Interactive Learning</small></span></Link>
-      <TopNavigation route={route} reading={reading}/>
       <div className="top-actions">
         <details className="top-popover">
           <summary className="notification" aria-label="การแจ้งเตือน"><Bell size={22}/></summary>
@@ -116,16 +110,16 @@ export function Shell({ route, reading, children }: { route: Route; reading: Rea
     </header>
     <div className={`workspace ${collapsed ? 'sidebar-collapsed' : ''} ${isChapter ? 'chapter-workspace' : ''}`}>
       {drawer && <button type="button" className="drawer-overlay" tabIndex={-1} aria-label="ปิดเมนูบทเรียน" onClick={() => { setDrawer(false); drawerToggle.current?.focus(); }}/>}
-      <aside ref={sidebar} id="sidebar" className={`sidebar ${drawer ? 'drawer-open' : ''}`}>
+      <aside ref={sidebar} id="sidebar" className={`sidebar${isChapter ? '' : ' sidebar-with-graphic'}${drawer ? ' drawer-open' : ''}`}>
         <div className="side-head">
           <span className="side-label">{isChapter ? 'สารบัญบทเรียน' : 'เมนูการเรียน'}</span>
           <button type="button" className="side-collapse icon-button" aria-controls="unit-nav" aria-expanded={!collapsed} aria-label={collapsed ? 'ขยายแถบด้านข้าง' : 'ยุบแถบด้านข้าง'} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}</button>
         </div>
         {isChapter ? <>
-          <Link className="side-back" to={url('lessons')} onClick={closeDrawer} title="บทเรียนทั้งหมด"><BookOpen size={22}/><span>บทเรียนทั้งหมด</span></Link>
+          {unitMenu}
           <TableOfContents key={route.unit} route={route} reading={reading} onNavigate={closeDrawer}/>
         </> : <>
-          <GlobalSidebar route={route} reading={reading} onNavigate={closeDrawer}/>
+          <GlobalSidebar route={route} unitMenu={unitMenu} onNavigate={closeDrawer}/>
           <div className="side-graphic" aria-hidden="true"/>
         </>}
       </aside>

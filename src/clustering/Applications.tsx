@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { kmeansPath } from '../model';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
@@ -217,6 +219,7 @@ export function ClusteringApplications() {
       </button>)}
     </div>
     <ApplicationCard key={cases[selected].id} useCase={cases[selected]}/>
+    {selected === 0 && <Link className="button primary" to={kmeansPath("applications")}>ดูอีกกรณี • ใช้ K-Means แบ่งลูกค้าจากอายุและยอดซื้อ</Link>}
     <p className="cl-source">อ้างอิง ใบเนื้อหาการจัดกลุ่มข้อมูล (Clustering) หัวข้อการประยุกต์ใช้งาน · ข้อมูลและแผนภาพเป็นตัวอย่างประกอบการเรียน</p>
   </div>;
 }

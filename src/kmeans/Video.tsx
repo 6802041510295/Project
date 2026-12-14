@@ -75,7 +75,7 @@ function VideoScore({ cues, answers, onRestart }: {
 export function KMeansVideo() {
   const { session } = useLearningSession();
   return <section className="panel chapter-activity km-block" id="chapter-video" aria-labelledby="km-video-title">
-    <header className="km-lab-heading"><CirclePlay size={25}/><div><h2 id="km-video-title">วิดีโอการเรียนรู้พร้อมคำถามระหว่างรับชม</h2><p>K-Means Clustering จากข้อมูล 9 จุด A–I</p></div></header>
+    <header className="km-lab-heading"><CirclePlay size={25}/><div><h2 id="km-video-title">วิดีโอ</h2><p>จัดกลุ่มลูกค้า 6 คนจากจำนวนครั้งที่ส่ง SMS และใช้โทรศัพท์</p></div></header>
     {session.status === 'ready' && !session.viewer && <p className="account-save-hint"><Link to="/account">เข้าสู่ระบบ</Link> เพื่อบันทึกความคืบหน้าและคะแนนในคลิปนี้</p>}
     <VideoSession/>
   </section>;
@@ -93,6 +93,7 @@ function VideoSession() {
   const [active, setActive] = useState<number | null>(null);
   const [finished, setFinished] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [furthest, setFurthest] = useState(0);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const cues = getCues(lessonCueTimes, duration);
@@ -157,7 +158,7 @@ function VideoSession() {
   return <>
     <div className="km-video-frame" aria-label="พื้นที่เล่นวิดีโอ">
       <video src={lessonVideo} ref={media} poster={lessonPoster}
-        preload="metadata" playsInline aria-label="วิดีโอ K-Means"
+        preload="metadata" playsInline aria-label="วิดีโอ K-Means การใช้งานโทรศัพท์ของลูกค้า 6 คน"
         onLoadedMetadata={event => {
           setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
           setError('');
@@ -165,11 +166,11 @@ function VideoSession() {
         onError={() => setError('โหลดวิดีโอไม่สำเร็จ ลองกดเล่นวิดีโออีกครั้ง')}
         onTimeUpdate={event => {
           tracking.onTimeUpdate(event.currentTarget);
-          if (!gate(event.currentTarget)) setTime(event.currentTarget.currentTime);
+          if (!gate(event.currentTarget)) { const t=event.currentTarget.currentTime; setTime(t); setFurthest(old=>Math.max(old,t)); }
         }}
         onSeeking={event => {
           tracking.onSeeking();
-          if (!gate(event.currentTarget)) setTime(event.currentTarget.currentTime);
+          if (!gate(event.currentTarget)) { const t=event.currentTarget.currentTime; setTime(t); setFurthest(old=>Math.max(old,t)); }
         }}
         onPlay={event => {
           if (gate(event.currentTarget)) event.currentTarget.pause();
@@ -180,6 +181,9 @@ function VideoSession() {
           if (!gate(event.currentTarget)) { tracking.onEnded(); setPlaying(false); setFinished(true); }
         }}
       />
+      {!playing && !time && !finished && active === null && <button type="button" className="km-cover-play" aria-label="เล่นวิดีโอ K-Means" onClick={() => { playButton.current?.focus({preventScroll:true}); play(); }}>
+        <CirclePlay strokeWidth={1.5} aria-hidden="true"/>
+      </button>}
       {question && active !== null && <div className="km-video-shade">
         <section className="km-question-overlay" aria-labelledby="km-overlay-title">
           <p className="km-small">คำถามระหว่างรับชม · {clock(time)} · {response === undefined ? answered + 1 : answered}/{total}</p>
@@ -205,6 +209,19 @@ function VideoSession() {
       <input type="range" aria-label="ตำแหน่งวิดีโอ" min={0} max={duration || 1} step={.05} value={time} disabled={!duration || active !== null}
         onChange={event => { if (media.current) { setFinished(false); media.current.currentTime = Number(event.target.value); } }}/>
     </div>
+    <details className="km-chapter-list">
+      <summary>ย้อนดูวิธีคำนวณทีละคน</summary>
+      {['อ่านพิกัด','รอบ 1','รอบ 2'].map((label,r)=>{
+        const start=[12,60,186][r], span=[6,15,13][r];
+        return <div key={label}><strong>{label}</strong>
+          {Array.from('ABCDEF').map((id,i)=>{
+            const at=start+i*span;
+            return <button type="button" key={id} disabled={!duration || active!==null || at>furthest}
+              onClick={()=>{if(media.current){setFinished(false); media.current.currentTime=at; play();}}}>{id} · {clock(at)}</button>
+          })}
+        </div>
+      })}
+    </details>
     <div className="km-answer-progress">
       <span>ตอบแล้ว {answered}/{total} คำถาม</span>
       <progress className="progress-bar" aria-label="ความคืบหน้าการตอบคำถามวิดีโอ" max={total || 1} value={answered}/>

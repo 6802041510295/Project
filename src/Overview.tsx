@@ -1,41 +1,85 @@
-import { BookOpen, Check, Circle, CirclePlay, Play } from 'lucide-react';
+import { ArrowRight, ChevronDown, CirclePlay } from 'lucide-react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CourseArt, FeatureArt, HeroGraphic, featureIcons } from './HeroGraphic';
-import { Progress } from './Shell';
+import { HeroGraphic } from './HeroGraphic';
+import { Progress, UnitIcon } from './Shell';
+import { useCourseHistory, useLearningSession } from './account/LearningSession';
+import { unitProgress } from './courseProgress';
 import { units, url } from './model';
+import type { Topic } from './model';
+import './dashboard.css';
 
-function UnitCards({ large = false }: { large?: boolean }) {
-  return <ul className={`unit-grid ${large ? 'large-units' : ''}`}>
-    {units.map((unit, index) => <li key={unit.title}>
-      <article className={`panel unit-card ${unit.color}`}>
-        <div className="unit-card-top"><span>Unit 0{index + 1}</span><CourseArt index={index}/></div>
-        <h3>{unit.thai}</h3>
-        <p className="unit-english">({unit.title})</p>
-        <div className="unit-card-progress"><Progress label={`ความก้าวหน้าหน่วย ${index + 1}`}/><b>0%</b></div>
-        <Link className="button course-button" to={url('lessons', index)} aria-label={`เข้าสู่บทเรียน ${unit.title}`}>เข้าสู่บทเรียน</Link>
-      </article>
+function TopicOutline({ topics }: { topics: Topic[] }) {
+  return <ul className="dashboard-outline-list">
+    {topics.map(({ number, title, children }) => <li key={number}>
+      <div className="dashboard-outline-topic"><span>{number}</span><span>{title}</span></div>
+      {children && <TopicOutline topics={children}/>}
     </li>)}
   </ul>;
 }
 
-const features = [
-  { kind: 'lab', title: 'ทดลองปฏิบัติ', english: 'Interactive Lab', description: 'เปิดพื้นที่ทดลอง K-Means และดูตัวควบคุมตัวอย่าง', unit: 3 },
-  { kind: 'video', title: 'วิดีโอการเรียนรู้', english: 'Video Learning', description: 'ดูรูปแบบวิดีโอและคำถามระหว่างรับชม', unit: 0 },
-  { kind: 'quiz', title: 'แบบทดสอบ', english: 'Quiz & Practice', description: 'ลองเลือกคำตอบและดูหน้าผลลัพธ์ตัวอย่าง', unit: 0 },
-] as const;
+function StudentDashboard({ history, standalone = false }: { history: readonly string[]; standalone?: boolean }) {
+  const { session } = useLearningSession();
+  const outlineId = useId();
+  const [expandedUnits, setExpandedUnits] = useState<Record<number, boolean>>({});
+  const name = session.status === 'ready' ? session.viewer?.name : undefined;
+  const progress = units.map((_, index) => unitProgress(index, history));
+  const started = progress.filter(unit => unit.count > 0).length;
+  const opened = progress.reduce((total, unit) => total + unit.count, 0);
+  const Heading = standalone ? 'h1' : 'h2';
 
-function ProgressSummary() {
-  return <div className="summary-body">
-    <div className="progress-ring" aria-label="ความก้าวหน้ารวม 0 เปอร์เซ็นต์">0%</div>
-    <ul>
-      <li><Check className="progress-done" size={16}/> เรียนแล้ว 0 หน่วย</li>
-      <li><Play className="progress-current" size={16}/> กำลังเรียน 0 หน่วย</li>
-      <li><Circle className="progress-wait" size={16}/> รอเรียน {units.length} หน่วย</li>
+  return <section className="student-dashboard panel" aria-labelledby="student-dashboard-title">
+    <header className="dashboard-header">
+      <div>
+        <Heading id="student-dashboard-title">ความก้าวหน้าการเรียน</Heading>
+        {name && <p>ผู้เรียน · {name}</p>}
+      </div>
+      <dl className="dashboard-summary">
+        <div><dt>หน่วยที่เริ่มแล้ว</dt><dd>{started}<span> / {units.length}</span></dd></div>
+        <div><dt>หัวข้อที่เปิดแล้ว</dt><dd>{opened}</dd></div>
+      </dl>
+    </header>
+    <ul className="dashboard-units" aria-label="ความก้าวหน้ารายหน่วย">
+      {units.map((unit, index) => {
+        const { count, total, percent, last } = progress[index];
+        const expanded = Boolean(expandedUnits[index]);
+        const panelId = `${outlineId}-${index}`;
+        return <li className="dashboard-unit" key={unit.title}>
+          <div className="dashboard-unit-info">
+            <h3>
+              <button type="button" className="dashboard-unit-toggle"
+                aria-label={`สารบัญหน่วยที่ ${index + 1} ${unit.thai}`} aria-expanded={expanded} aria-controls={panelId}
+                onClick={() => setExpandedUnits(previous => ({ ...previous, [index]: !previous[index] }))}>
+                <UnitIcon index={index}/>
+                <span className="dashboard-unit-copy">
+                  <span><b>หน่วยที่ {index + 1}</b> {unit.thai}</span>
+                  <span className="dashboard-unit-latest">{last ? `ล่าสุด · ${last.title}` : 'ยังไม่ได้เริ่ม'}</span>
+                </span>
+                <ChevronDown className="dashboard-unit-chevron" size={16} aria-hidden="true"/>
+              </button>
+            </h3>
+          </div>
+          <div className="dashboard-unit-progress">
+            <span>เปิดแล้ว <strong>{count}/{total}</strong> หัวข้อ</span>
+            <Progress label={`หัวข้อที่เปิดแล้วในหน่วยที่ ${index + 1}`} value={percent}/>
+          </div>
+          <Link className="dashboard-unit-action" to={last?.path ?? url('lessons', index)}
+            aria-label={`${last ? 'เรียนต่อ' : 'เริ่มเรียน'} หน่วยที่ ${index + 1}`}>
+            {last ? 'เรียนต่อ' : 'เริ่มเรียน'} <ArrowRight size={17} aria-hidden="true"/>
+          </Link>
+          <div className="dashboard-unit-outline" id={panelId} hidden={!expanded}>
+            <h4>สารบัญ</h4>
+            <TopicOutline topics={unit.topics}/>
+          </div>
+        </li>;
+      })}
     </ul>
-  </div>;
+  </section>;
 }
 
 export function Home() {
+  const history = useCourseHistory();
+  const resume = history.at(-1);
   return <div className="page-flow homepage">
     <section className="hero">
       <HeroGraphic/>
@@ -43,39 +87,14 @@ export function Home() {
         <span className="hero-kicker">Interactive Learning Platform</span>
         <h1>Data Mining <span>Interactive Learning</span></h1>
         <p>สื่อการเรียนรู้แบบมีปฏิสัมพันธ์สำหรับรายวิชาการทำเหมืองข้อมูล</p>
-        <Link className="button hero-cta" to={url('lessons', 0)}><CirclePlay size={21}/> เริ่มเรียนรู้เลย</Link>
+        <Link className="button hero-cta" to={resume ?? url('lessons', 0)}><CirclePlay size={21}/> {resume ? 'เรียนต่อจากครั้งล่าสุด' : 'เริ่มเรียนรู้เลย'}</Link>
       </div>
     </section>
-    <section className="page-section home-section" aria-labelledby="courses-heading">
-      <h2 id="courses-heading"><BookOpen size={27}/> บทเรียนทั้งหมด ({units.length} หน่วย)</h2>
-      <UnitCards/>
-    </section>
-    <section className="feature-grid home-section" aria-label="กิจกรรมและความก้าวหน้าการเรียน">
-      {features.map(({ kind, title, english, description, unit }) => {
-        const Icon = featureIcons[kind];
-        return <Link className="panel feature-card" key={kind} to={url('lessons', unit, undefined, kind, kind === 'quiz' ? 'practice' : undefined)}>
-          <span className="feature-title"><Icon size={26}/><span><strong>{title}</strong><small>{english}</small></span></span>
-          <p>{description}</p><FeatureArt kind={kind}/>
-        </Link>;
-      })}
-      <Link className="panel feature-card summary-card" to={url('progress')}>
-        <h2>ความก้าวหน้าการเรียน</h2><ProgressSummary/>
-      </Link>
-    </section>
-  </div>;
-}
-
-export function Lessons() {
-  return <div className="page-flow">
-    <header className="page-heading overview-heading"><h1>บทเรียนทั้งหมด</h1><p>เลือกหน่วยการเรียนรู้จากทั้ง {units.length} หน่วย</p></header>
-    <section aria-label="หน่วยการเรียนรู้ทั้งหมด"><UnitCards large/></section>
+    <StudentDashboard history={history}/>
   </div>;
 }
 
 export function LearningProgress() {
-  return <div className="page-flow">
-    <header className="page-heading overview-heading"><h1>ความก้าวหน้าการเรียน</h1><p>ภาพรวมความก้าวหน้าตัวอย่าง</p></header>
-    <section className="panel summary-card progress-page-summary" aria-label="ความก้าวหน้ารวม"><ProgressSummary/></section>
-    <section aria-label="ความก้าวหน้ารายหน่วย"><UnitCards large/></section>
-  </div>;
+  const history = useCourseHistory();
+  return <StudentDashboard history={history} standalone/>;
 }

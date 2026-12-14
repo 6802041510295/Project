@@ -60,8 +60,8 @@
 }
 .login-field input:focus { outline: 2px solid #8c69e2; outline-offset: 1px; background: #fff; }
 .login-password { position: relative; }
-.login-password input { padding-inline-end: 49px; }
-.login-password button { position: absolute; inset-inline-end: 4px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: #6644ab; cursor: pointer; }
+.login-password input { padding-inline-end: 90px; }
+.login-password button { gap: 4px; grid-auto-flow: column; min-width: 80px; font-size: 14px; position: absolute; inset-inline-end: 4px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: #6644ab; cursor: pointer; }
 .login-password button:hover { background: #ede7ff; }
 .login-card .login-submit { width: 100%; margin-top: 2px; min-height: 49px; justify-content: center; border-radius: 11px; font-size: 1rem; background: linear-gradient(105deg, #7045d8, #3f56d8); }
 .login-note, .login-switch, .login-alternatives { color: var(--muted); font-size: .875rem; line-height: 1.55; }

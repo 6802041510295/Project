@@ -6,53 +6,12 @@ import WorkedExample from './WorkedExample';
 import { coords, format, run } from './math';
 import type { Point, Position } from './math';
 
-type Dataset = {
-  id: string;
-  label: string;
-  points: Point[];
-  seedIndices: number[];
-  defaultK: number;
-};
-
+import { datasets, type Dataset } from './practiceData';
+import { useLocation } from 'react-router-dom';
+import { ShoppingBasket, Store, BookOpen, MapPin } from 'lucide-react';
+const icons = [ShoppingBasket, Store, BookOpen, MapPin];
+const defaultDataset = datasets[0];
 const maxPracticeK = 6;
-
-// Coordinates count snacks and bottles bought in one month.
-function customers(coordinates: [number, number][]): Point[] {
-  return coordinates.map(([x, y], index) => ({ id: String.fromCharCode(65 + index), x, y }));
-}
-
-const defaultDataset: Dataset = {
-  id: 'four-points',
-  label: 'ลูกค้า 4 คน A–D',
-  points: customers([[2, 2], [3, 4], [7, 8], [8, 10]]),
-  seedIndices: [0, 2, 1, 3],
-  defaultK: 2,
-};
-
-const datasets: Dataset[] = [
-  defaultDataset,
-  {
-    id: 'six-points',
-    label: 'ลูกค้า 6 คน A–F',
-    points: customers([[1, 3], [2, 4], [3, 11], [4, 13], [9, 8], [11, 9]]),
-    seedIndices: [0, 2, 4, 5],
-    defaultK: 3,
-  },
-  {
-    id: 'nine-customers',
-    label: 'ลูกค้า 9 คน A–I',
-    points: customers([[1, 3], [2, 5], [3, 4], [6, 8], [7, 10], [8, 9], [11, 15], [12, 14], [13, 16]]),
-    seedIndices: [0, 3, 6],
-    defaultK: 3,
-  },
-  {
-    id: 'twelve-points',
-    label: 'ลูกค้า 12 คน A–L',
-    points: customers([[1, 2], [2, 4], [3, 3], [3, 11], [4, 13], [5, 12], [8, 6], [9, 7], [10, 5], [11, 15], [12, 17], [13, 16]]),
-    seedIndices: [0, 3, 6, 9],
-    defaultK: 4,
-  },
-];
 
 function startingCenters(points: Point[], seedIndices: number[], k: number): Position[] {
   const orderedIndices = [...new Set([...seedIndices, ...points.keys()])];
@@ -65,7 +24,8 @@ function startingCenters(points: Point[], seedIndices: number[], k: number): Pos
 export function KMeansLab() {
   const practiceButton = useRef<HTMLButtonElement>(null);
   const graphCard = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<'guided' | 'practice'>('guided');
+  const directPractice = useLocation().pathname.endsWith('/lab/practice');
+  const [mode, setMode] = useState<'guided' | 'practice'>(directPractice ? 'practice' : 'guided');
   const [dataset, setDataset] = useState(defaultDataset);
   const [edited, setEdited] = useState(false);
   const [points, setPoints] = useState(defaultDataset.points);
@@ -129,7 +89,7 @@ export function KMeansLab() {
       <FlaskConical size={23} aria-hidden="true"/>
       <div>
         <h2 id="km-lab-title">Interactive K-Means Playground</h2>
-        <p>{mode === 'guided' ? 'ดูวิธีจัดกลุ่มข้อมูล A–I ตามลำดับ' : `ฝึกจัดกลุ่มลูกค้าร้านค้า · ${points.length} คน`}</p>
+        <p>{mode === 'guided' ? 'ดูวิธีจัดกลุ่มข้อมูล A–I ตามลำดับ' : `${dataset.label} · ${points.length} จุด · K = ${seeds.length}`}</p>
       </div>
     </header>
     <div className="km-mode" role="group" aria-label="โหมดการทดลอง">
@@ -138,7 +98,7 @@ export function KMeansLab() {
         setPointNotice('');
         setMode('guided');
       }}>เรียนรู้ทีละขั้น</button>
-      <button className="button secondary" type="button" ref={practiceButton} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>ลองคำนวณเอง</button>
+      <button className="button secondary" type="button" ref={practiceButton} aria-pressed={mode === 'practice'} onClick={() => setMode('practice')}>แบบฝึกหัด</button>
     </div>
     <div hidden={mode !== 'guided'}>
       <WorkedExample active={mode === 'guided'} onPractice={() => {
@@ -147,24 +107,41 @@ export function KMeansLab() {
       }}/>
     </div>
     {mode === 'practice' && <>
+      <section className="km-picker" aria-labelledby="km-choose">
+        <h3 id="km-choose">เลือกชุดข้อมูลเพื่อฝึกคำนวณ</h3>
+        <div className="km-datasets">{datasets.map((item,i)=>{
+          const Icon = icons[i];
+          return <button type="button" key={item.id} aria-pressed={dataset.id===item.id}
+            onClick={()=>{ if(dataset.id!==item.id) loadDataset(item); }}>
+            <Icon size={22} aria-hidden="true"/>
+            <strong>{item.label}</strong>
+            <span>{item.points.length} จุด · K = {item.defaultK}</span>
+          </button>;
+        })}</div>
+        <p className="km-small">การเปลี่ยนชุดจะเริ่มรอบแรกด้วยค่า K และจุดเริ่มต้นของชุดใหม่ คำตอบและจุดที่แก้ไขไว้จะถูกล้าง</p>
+      </section>
       <section className="km-card km-customer-context" aria-labelledby="km-customer-title">
-        <h3 id="km-customer-title">จัดกลุ่มลูกค้าร้านขนมและเครื่องดื่ม</h3>
-        <p>ข้อมูลจำลองใน 1 เดือน ลองจัดลูกค้าที่ซื้อขนมและเครื่องดื่มในจำนวนใกล้เคียงกันให้อยู่กลุ่มเดียวกัน</p>
+        <h3 id="km-customer-title" aria-live="polite">{dataset.label} · {edited ? 'ข้อมูลที่แก้ไขเอง' : 'ข้อมูลจำลอง'}</h3>
+        <p>{dataset.task}</p>
         <dl className="km-customer-axes">
-          <div><dt>X</dt><dd><b>จำนวนขนม</b><span>ชิ้น</span></dd></div>
-          <div><dt>Y</dt><dd><b>จำนวนเครื่องดื่ม</b><span>ขวด</span></dd></div>
+          <div><dt>X</dt><dd>{dataset.xLabel}</dd></div>
+          <div><dt>Y</dt><dd>{dataset.yLabel}</dd></div>
         </dl>
+        {dataset.id==='mall' && <p>ตัวอย่าง A อายุ 20 ปี ยอดซื้อ 1,000 บาท ได้ X = (20 − 18) ÷ 2 = 1 และ Y = 1,000 ÷ 500 = 2 ใช้พิกัดที่ปรับสเกลแล้วในการคำนวณและแก้ไขจุด</p>}
+        <details className="km-editor" key={dataset.id} open>
+          <summary>ตารางข้อมูลและพิกัดที่ใช้คำนวณ</summary>
+          <table className="km-customer-table">
+            <thead><tr><th scope="col">{dataset.subject}</th><th scope="col">{dataset.id==='mall'?'อายุ (ปี)':dataset.xLabel}</th><th scope="col">{dataset.id==='mall'?'ยอดซื้อ (บาท)':dataset.yLabel}</th><th scope="col">(X, Y)</th></tr></thead>
+            <tbody>{points.map(point => <tr key={point.id}>
+              <th scope="row">{point.id}</th><td>{format(dataset.id==='mall'?point.x*2+18:point.x)}</td><td>{format(dataset.id==='mall'?point.y*500:point.y)}</td><td>{coords(point)}</td>
+            </tr>)}</tbody>
+          </table>
+        </details>
       </section>
       <aside className="km-card km-play-controls" aria-labelledby="km-controls-title">
         <h3 id="km-controls-title">ตั้งค่าการทดลอง</h3>
         <div className="km-controls">
-          <label>ชุดข้อมูล<select value={edited ? 'custom' : dataset.id} onChange={event => {
-            const choice = datasets.find(item => item.id === event.target.value);
-            if (choice) loadDataset(choice);
-          }}>
-            {datasets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-            {edited && <option value="custom">ชุดที่แก้ไขเอง</option>}
-          </select></label>
+          <button type="button" className="button secondary" onClick={()=>loadDataset(dataset)}>เริ่มชุดนี้ใหม่</button>
           <label>จำนวนกลุ่ม K<select value={seeds.length} onChange={event => {
             setSeeds(startingCenters(points, dataset.seedIndices, Number(event.target.value)));
             restartPractice();
@@ -179,21 +156,12 @@ export function KMeansLab() {
             {points.map((point, j) => <option key={point.id} value={j}>{point.id} {coords(point)}</option>)}
           </select></label>;
         })}</div>
-        <details className="km-editor">
-          <summary>ดูข้อมูลลูกค้าและพิกัดบนกราฟ</summary>
-          <table className="km-customer-table">
-            <thead><tr><th scope="col">ลูกค้า</th><th scope="col">ขนม (ชิ้น)</th><th scope="col">เครื่องดื่ม (ขวด)</th><th scope="col">พิกัด (X, Y)</th></tr></thead>
-            <tbody>{points.map(point => <tr key={point.id}>
-              <th scope="row">{point.id}</th><td>{format(point.x)}</td><td>{format(point.y)}</td><td>{coords(point)}</td>
-            </tr>)}</tbody>
-          </table>
-        </details>
-        <PointEditor key={editorVersion} points={points} onSave={(index, position) => {
+        <PointEditor dataset={dataset} key={editorVersion} points={points} onSave={(index, position) => {
           setPointNotice('');
           savePoint(index, position);
         }} onPick={startPickingPoint} onCancelPick={() => setPointEdit(undefined)}/>
       </aside>
-      <KMeansPractice key={practiceVersion} points={points} rounds={rounds} graphRef={graphCard} pointNotice={pointNotice}
+      <KMeansPractice dataset={dataset} key={practiceVersion} points={points} rounds={rounds} graphRef={graphCard} pointNotice={pointNotice}
         pointEdit={pointEdit && {
           label: pointEdit.index === points.length ? 'เลือกตำแหน่งของจุดใหม่' : `เลือกตำแหน่งใหม่ของจุด ${points[pointEdit.index].id}`,
           position: pointEdit.position,

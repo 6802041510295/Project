@@ -18,9 +18,15 @@ export async function assessmentApi(request: Request, env: LearningEnv, path: st
   const identity = await readIdentity(request, env);
   if (!identity) return error(401, 'sign_in_required');
   const id = identity.viewer.id;
-  const result = () => env.DB.prepare(
-    `SELECT score, submitted_at AS submittedAt FROM ${table} WHERE learner_id = ? AND mode = ?`,
-  ).bind(id, mode).first<Result>();
+  const result = async () => {
+    const row = await env.DB.prepare(
+    `SELECT score, choices, submitted_at AS submittedAt FROM ${table} WHERE learner_id = ? AND mode = ?`,
+      ).bind(id, mode).first<Result & { choices: string | null }>();
+    if (!row) return null;
+    const {choices, ...summary} = row;
+    if (mode === 'pre') return summary;
+    return { ...summary, correct: key, selected: choices ? JSON.parse(choices) : null };
+  };
   if (request.method === 'GET') return json({ result: await result() });
   if (request.method !== 'POST') return error(405, 'method_not_allowed');
   if (request.headers.get('Origin') !== new URL(request.url).origin) return error(403, 'origin_mismatch');
@@ -33,7 +39,7 @@ export async function assessmentApi(request: Request, env: LearningEnv, path: st
   }
   const score = key.reduce((sum, answer, index) => sum + Number(answers[index] === answer), 0);
   await env.DB.prepare(
-    `INSERT INTO ${table} (learner_id, mode, score, submitted_at) VALUES (?, ?, ?, ?) ON CONFLICT (learner_id, mode) DO NOTHING`,
-  ).bind(id, mode, score, new Date().toISOString()).all();
+    `INSERT INTO ${table} (learner_id, mode, score, submitted_at, choices) VALUES (?, ?, ?, ?, ?) ON CONFLICT (learner_id, mode) DO NOTHING`,
+  ).bind(id, mode, score, new Date().toISOString(), mode === 'post' ? JSON.stringify(answers) : '').all();
   return json({ result: await result() });
 }

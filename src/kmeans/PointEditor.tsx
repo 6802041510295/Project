@@ -1,3 +1,4 @@
+import type { Dataset } from './practiceData';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Point, Position } from './math';
@@ -5,7 +6,8 @@ import type { Point, Position } from './math';
 export const pointLimit = 30;
 export const customerCountLimit = 1_000_000;
 
-export function PointEditor({ points, onSave, onPick, onCancelPick }: {
+export function PointEditor({ dataset, points, onSave, onPick, onCancelPick }: {
+  dataset: Dataset;
   points: Point[];
   onSave: (index: number, position: Position) => void;
   onPick: (index: number) => void;
@@ -29,7 +31,7 @@ export function PointEditor({ points, onSave, onPick, onCancelPick }: {
     event.preventDefault();
     const [x, y] = values.map(Number);
     if (values.some(value => !value.trim()) || ![x, y].every(value => Number.isInteger(value) && value >= 0 && value <= customerCountLimit)) {
-      setMessage('ใส่จำนวนขนมและเครื่องดื่มเป็นจำนวนเต็มตั้งแต่ 0 ถึง 1,000,000');
+      setMessage('ใส่ค่า X และ Yเป็นจำนวนเต็มตั้งแต่ 0 ถึง 1,000,000');
       return;
     }
     onSave(index, { x, y });
@@ -55,8 +57,8 @@ export function PointEditor({ points, onSave, onPick, onCancelPick }: {
     <details className="km-coordinate-entry">
       <summary>กรอกพิกัดด้วยตัวเลข</summary>
       <form onSubmit={save} className="km-controls">
-        <label>X · จำนวนขนม (ชิ้น)<input type="number" min={0} max={customerCountLimit} step={1} value={values[0]} onChange={event => setDraft([event.target.value, values[1]])}/></label>
-        <label>Y · จำนวนเครื่องดื่ม (ขวด)<input type="number" min={0} max={customerCountLimit} step={1} value={values[1]} onChange={event => setDraft([values[0], event.target.value])}/></label>
+        <label>X · {dataset.xLabel}<input type="number" min={0} max={customerCountLimit} step={1} value={values[0]} onChange={event => setDraft([event.target.value, values[1]])}/></label>
+        <label>Y · {dataset.yLabel}<input type="number" min={0} max={customerCountLimit} step={1} value={values[1]} onChange={event => setDraft([values[0], event.target.value])}/></label>
         <button className="button secondary" type="submit">{adding ? 'เพิ่มจุด' : 'บันทึกพิกัด'}</button>
       </form>
     </details>

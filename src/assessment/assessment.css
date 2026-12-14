@@ -10,6 +10,32 @@
 .assessment-switch a:hover { background: #ffffffa8; }
 .assessment-switch a[aria-current] { background: #fff; color: #5e35b5; border-color: #ded0f7; box-shadow: 0 2px 5px #39256b14; }
 .assessment-switch small, .assessment-list small { font-size: .81rem; }
+.assessment-landing {
+  max-width: 850px;
+  margin: clamp(14px, 5vh, 52px) auto 0;
+  padding: clamp(22px, 5vw, 56px);
+  gap: 20px;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at top, #f2ebff 0%, transparent 66%), #fff;
+}
+.assessment-landing .assessment-header { flex-direction: column; text-align: center; gap: .6rem; }
+.assessment-landing .assessment-icon { background: #e9deff; }
+.assessment-landing .assessment-header h1 { font-size: clamp(1.65rem, 3vw, 2.25rem); }
+.assessment-landing .assessment-intro { text-align: center; font-size: .92rem; line-height: 1.6; }
+.assessment-landing .assessment-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 18px); margin: 4px 0 0; padding: 0; background: transparent; }
+.assessment-landing .assessment-switch a {
+  min-height: clamp(98px, 12vw, 134px);
+  gap: 5px;
+  padding: 10px;
+  border-color: #e7dbfb;
+  border-radius: 16px;
+  background: #f5efff;
+  color: #4f2c96;
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.assessment-landing .assessment-switch a + a { border-color: #dce5fa; background: #f0f4ff; color: #314785; }
+.assessment-landing .assessment-switch a:hover { transform: translateY(-2px); border-color: currentColor; }
+.assessment-landing .assessment-switch b { font-size: clamp(1rem, 2vw, 1.3rem); }
 .assessment-back { justify-self: start; color: #6138b6; text-decoration: underline; text-underline-offset: .2em; }
 .assessment-list { padding: 0; margin: 0; display: grid; gap: .65rem; list-style: none; }
 .assessment-list.units { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -43,3 +69,16 @@
   .assessment-list a, .assessment-locked { padding: .65rem; }
   .assessment-child { margin-inline-start: .55rem; }
 }
+.toc .toc-topic.pretest-link { display:flex; gap:.6rem; align-items:center; padding:.8rem; border-radius:12px; font-weight:600; margin-block:.5rem; }
+.post-review{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.review-item{padding:clamp(12px,2vw,22px);border:1px solid #e3def2;border-radius:16px;line-height:1.7;overflow-wrap:anywhere}
+.review-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#482b89}
+.review-heading input{accent-color:#6736c4}
+.review-heading label,.review-item summary{cursor:pointer}
+.review-item details{margin-top:12px;color:#523698}
+.review-item p{margin:10px 0}
+.review-ok,.review-miss{border-radius:10px;padding:5px 12px}
+.review-ok{background:#e3f8ee;color:#096443}
+.review-miss{background:#fff0ef;color:#aa2633}
+.review-item>div+div,.review-miss+.review-ok{margin-top:8px}
+.review-item .agg-tree{background:white;color:#31274a;border-radius:10px;margin-block:8px}

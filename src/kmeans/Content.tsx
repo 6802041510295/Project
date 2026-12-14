@@ -1,3 +1,4 @@
+import { Applications } from './Applications';
 import { lazy, Suspense, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Scatter } from './Charts';
@@ -70,4 +71,4 @@ function Limitations() {
   </div>;
 }
 
-export const kmeansArticles = { definition: Definition, principle: Principle, steps: ProcessArticle, limitations: Limitations };
+export const kmeansArticles = { applications: Applications, definition: Definition, principle: Principle, steps: ProcessArticle, limitations: Limitations };

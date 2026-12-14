@@ -520,3 +520,30 @@
 .km-lab-heading > svg {
   flex-shrink: 0;
 }
+.km-picker {display:grid;gap:10px}
+.km-datasets {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+.km-datasets button {display:grid;justify-items:start;gap:6px;padding:14px;border:1px solid #d8d2e8;border-radius:14px;background:white;color:#433865;cursor:pointer;font:inherit;text-align:left}
+.km-datasets button span {font-size:.85rem}
+.km-datasets button:hover {border-color:#6f42c1}
+.km-datasets button[aria-pressed=true] {background:#5633a6;color:white;border-color:#5633a6}
+.km-lab .km-play-controls .km-controls {flex-wrap:wrap}
+.km-customer-context .km-editor {overflow-x:auto}
+.km-chapter-list summary{cursor:pointer;color:#5c36a6;font-weight:600}
+.km-chapter-list>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.km-chapter-list strong{min-width:86px}
+.km-chapter-list button{font:inherit;font-size:.85rem;border-radius:9px;border:1px solid #ded3f7;padding:8px;color:#452786;background:#f3efff;cursor:pointer}
+.km-chapter-list button:disabled{color:#777482;background:#f6f6f8;cursor:default}
+.km-question-overlay, .km-video-result { font-family: 'Prompt', sans-serif; line-height: 1.65; }
+.km-question-overlay h3 {font-size:clamp(1.05rem,2vw,1.25rem); line-height:1.6}
+.km-video-options {gap:8px}
+.km-video-options button {font:inherit;line-height:1.6;padding:10px 14px;min-height:46px}
+.km-video-shortcut{display:inline-flex;align-items:center;gap:8px;color:white;margin-top:12px;padding:8px 12px;border:1px solid #ffffff75;border-radius:12px;font-size:.94rem}
+.km-video-shortcut:hover{background:#ffffff1c}
+.km-locked-preview{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+.km-locked-preview img{width:min(100%,390px);border-radius:16px}
+.km-locked-preview div{flex:1 1 240px}
+.km-locked-preview p{margin:10px 0 16px}
+.km-cover-play { position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; padding:0 0 1%; border:0; background:transparent; color:#31f1d1; cursor:pointer; }
+.km-cover-play svg { width:100%; height:17%; min-height:40px; max-height:98px; filter:drop-shadow(0 1px 5px #071633); }
+.km-cover-play:hover {color:#87ffed}
+.km-cover-play:focus-visible {outline:3px solid #31f1d1;outline-offset:-5px}

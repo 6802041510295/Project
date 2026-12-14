@@ -1,11 +1,12 @@
+import { demoRequest } from '../demo';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { LearningEvent, SessionInfo } from './learningTypes';
+import type { DemoLearningEvent, SessionInfo } from './learningTypes';
 
 type Session = { status: 'loading' | 'unavailable' } | ({ status: 'ready' } & SessionInfo);
 type Learning = {
   session: Session;
-  record: (event: LearningEvent) => void;
+  record: (event: DemoLearningEvent) => void;
   revision: number;
   saveFailed: boolean;
   retrySave: () => Promise<void>;
@@ -14,8 +15,8 @@ type Learning = {
 
 const LearningContext = createContext<Learning | null>(null);
 
-export async function learningGet<T>(endpoint: 'session' | 'me' | 'report', signal: AbortSignal): Promise<T> {
-  const response = await fetch(`/api/learning/${endpoint}`, { cache: 'no-store', signal });
+export async function learningGet<T>(endpoint: 'session' | 'me' | 'report' | 'course', signal: AbortSignal): Promise<T> {
+  const response = await demoRequest(`/api/learning/${endpoint}`, { cache: 'no-store', signal });
   if (!response.ok) throw new Error('Could not load learning records');
   return response.json();
 }
@@ -25,7 +26,7 @@ export function LearningSession({ children }: { children: ReactNode }) {
   const [check, setCheck] = useState(0);
   const [revision, setRevision] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
-  const queue = useRef<LearningEvent[]>([]);
+  const queue = useRef<DemoLearningEvent[]>([]);
   const sending = useRef(false);
   const viewer = session.status === 'ready' ? session.viewer : null;
   const learnerId = viewer?.role === 'student' ? viewer.id : undefined;
@@ -44,7 +45,7 @@ export function LearningSession({ children }: { children: ReactNode }) {
     try {
       while (queue.current.length) {
         const events = queue.current.slice(0, 20);
-        const response = await fetch('/api/learning/events', {
+        const response = await demoRequest('/api/learning/events', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ learnerId, events }),
@@ -67,7 +68,7 @@ export function LearningSession({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('online', retrySave);
   }, [retrySave]);
 
-  const record = useCallback((event: LearningEvent) => {
+  const record = useCallback((event: DemoLearningEvent) => {
     if (!learnerId) return;
     queue.current.push(event);
     void retrySave();
@@ -83,6 +84,21 @@ export function useLearningSession() {
   const learning = useContext(LearningContext);
   if (!learning) throw new Error('LearningSession provider is required');
   return learning;
+}
+
+export function useCourseHistory() {
+  const { session, revision } = useLearningSession();
+  const learnerId = session.status === 'ready' ? session.viewer?.id : undefined;
+  const [saved, setSaved] = useState<{ learnerId: string; history: string[] }>();
+  useEffect(() => {
+    if (!learnerId) return;
+    const controller = new AbortController();
+    void learningGet<{ history: string[] }>('course', controller.signal).then(({ history }) => {
+      if (!controller.signal.aborted) setSaved({ learnerId, history });
+    }).catch(() => { /* The existing lesson view remains usable when storage is unavailable. */ });
+    return () => controller.abort();
+  }, [learnerId, revision]);
+  return saved && saved.learnerId === learnerId ? saved.history : [];
 }
 
 export const signInPath = (returnPath = '/account') => `/signin-with-chatgpt?return_to=${encodeURIComponent(`/#${returnPath}`)}`;

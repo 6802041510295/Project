@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {randomUUID} from 'node:crypto';
+const result=await build({entryPoints:['src/demo.ts'],bundle:true,write:false,format:'esm'});
+const {demoRequest}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].contents).toString('base64'));
+function storage(){
+ const data=new Map();
+ return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k),data};
+}
+for(const key of ['localStorage','sessionStorage']) Object.defineProperty(globalThis,key,{value:storage(),configurable:true});
+async function call(path,body,status=200){
+ const response=await demoRequest(path,body?{method:'POST',body:JSON.stringify(body)}:{});
+ assert.equal(response.status,status);
+ return response.json();
+}
+const credentials={name:'Demo',email:'test@example.com',password:randomUUID()};
+const register='/api/auth/password/register', login='/api/auth/password/login', session='/api/learning/session', me='/api/learning/me';
+const course='/api/learning/course', events='/api/learning/events';
+await call(register,credentials);
+const learnerId=(await call(session)).viewer.id;
+await call(register,credentials,400);
+await call(events,{learnerId,events:[{type:'answer',question:0,choice:0},{type:'video',seconds:[1,1,2],ended:false},{type:'visit',section:'video'}]});
+const legacyVideo='/lessons/4/4.4.1/video';
+assert.deepEqual((await call(course)).history,[legacyVideo]);
+const openChapter=path=>call(events,{learnerId,events:[{type:'chapter',path}]});
+await openChapter('/lessons/1/1.1');
+await openChapter('/lessons/4/4.4.2/dendrogram');
+await openChapter('/lessons/1/1.1');
+const history=[legacyVideo,'/lessons/4/4.4.2/dendrogram','/lessons/1/1.1'];
+assert.deepEqual((await call(course)).history,history);
+await call(events,{learnerId,events:[{type:'chapter',path:'/lessons/5/5.1'}]},400);
+const quiz='/api/assessment/kmeans/post';
+const {result:score}=await call(quiz,{answers:Array(16).fill(0)});
+assert.equal(score.score,4);
+await call('/api/auth/email/sign-out',{});
+assert.equal((await call(session)).viewer,null);
+await call(login,{...credentials,password:'different'},400);
+await call('/demo/guest',{},400);
+sessionStorage.setItem('dm-demo-v1:active','guest');
+assert.equal((await call(session)).viewer,null);
+await call(me,null,400);
+await call(register,{...credentials,email:'second@example.com'});
+assert.equal((await call(quiz)).result,null);
+assert.deepEqual((await call(course)).history,[]);
+sessionStorage.data.clear();
+await call(login,credentials);
+assert.equal((await call(session)).viewer.id,learnerId);
+assert.equal((await call(me)).progress.watched,2);
+assert.equal((await call(me)).progress.score,1);
+assert.deepEqual((await call(course)).history,history);
+assert.deepEqual((await call(quiz)).result,score);
+assert(![...localStorage.data.values()].join('').includes(credentials.password));
+console.log('Demo tests passed');

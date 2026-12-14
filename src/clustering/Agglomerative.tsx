@@ -1,3 +1,4 @@
+import { PairSteps } from './PairSteps';
 import { useState } from 'react';
 import { Dendrogram } from './Dendrogram';
 import { clusterDistance, clusterName, distance, mergeClusters, points, rounded } from './agglomerativeMath';
@@ -11,7 +12,7 @@ export const methods = {
 } as const;
 const colors = ['#6940c7', '#13705d', '#ad491b', '#2862ae'];
 
-export function AgglomerativeExperiment({ view }: { view: 'distance' | 'lab' | 'dendrogram' | 'cut' }) {
+export function AgglomerativeExperiment({ view, onPractice, resume }: { onPractice?: (method:Linkage)=>void; resume?:boolean; view: 'distance' | 'lab' | 'dendrogram' | 'cut' }) {
   const [method, setMethod] = useState<Linkage>('single');
   const [round, setRound] = useState(view === 'cut' ? points.length - 1 : 0);
   const [pair, setPair] = useState<[number, number]>([0, 1]);
@@ -52,11 +53,16 @@ export function AgglomerativeExperiment({ view }: { view: 'distance' | 'lab' | '
     <p aria-live="polite">{completed ? `รอบ ${round} เชื่อม ${clusterName(completed.left)} กับ ${clusterName(completed.right)} ที่ระดับ ${rounded(completed.height)}` : 'วางข้อมูล A–D ที่ฐานของแผนภาพ'}</p>
   </section>;
   return <section className="agg-panel" aria-labelledby="agg-merge">
-      <h3 id="agg-merge">{view === 'cut' ? 'ทดลองเลื่อนเส้นตัด' : 'รวมกลุ่มทีละรอบ'}</h3>
+      <h3 id="agg-merge">{view === 'cut' ? 'ทดลองเลื่อนเส้นตัด' : 'ดูสาธิตทีละขั้น แล้วลองทำเอง'}</h3>
       <div className="agg-toolbar" role="group" aria-label="เกณฑ์วัดระยะระหว่างกลุ่ม">
         {(Object.keys(methods) as Linkage[]).map(id => <button className={`button ${method === id ? 'primary' : 'secondary'}`} type="button" key={id} aria-pressed={method === id} onClick={() => { setMethod(id); if (view === 'cut') setCut(mergeClusters(id).merges[1].height); else reset(); }}>{methods[id][0]}</button>)}
       </div>
       <p>{methods[method][1]}</p>
+      {view==='lab' && <div className="mp-guide" aria-live="polite">
+        <strong>ขั้นที่ {round+1} จาก 4 · {['เริ่มจาก 4 กลุ่ม','เหลือ 3 กลุ่ม','เหลือ 2 กลุ่ม','รวมเป็นกลุ่มเดียว'][round]}</strong>
+        <div style={{display:'flex',gap:6,margin:'10px 0'}} aria-hidden="true">{stages.map((_,i)=><span key={i} style={{background:i<=round?'#087862':'#cce6dd',height:6,borderRadius:5,flex:1}}/>)}</div>
+        {completed ? <span>รวม {clusterName(completed.left)} กับ {clusterName(completed.right)} ที่ระดับ {rounded(completed.height)}</span> : 'A, B, C และ D เริ่มคนละกลุ่ม ดูคู่ที่มีค่าต่ำสุดในตาราง'}
+      </div>}
       <div className="agg-grid">
         <div className="agg-box">
           <h4>กลุ่มลูกค้าบนแกน X</h4>
@@ -79,18 +85,12 @@ export function AgglomerativeExperiment({ view }: { view: 'distance' | 'lab' | '
           <Dendrogram labels={points.map(point => point.id)} merges={merges.slice(0, round)} max={max} cut={cut} metric={method === 'ward' ? 'WCSS ที่เพิ่มขึ้น' : 'ระยะทาง'}/>
         </div>
       </div>
-      {view === 'lab' && <><div className="agg-toolbar">
-        <button type="button" className="button secondary" onClick={reset}>เริ่มใหม่</button>
-        <button type="button" className="button secondary" disabled={!round} onClick={() => goTo(round - 1)}>ย้อนดูรอบก่อน</button>
-        <button type="button" className="button primary" disabled={!next} onClick={() => goTo(round + 1)}>รวมกลุ่มรอบถัดไป</button>
-      </div>
-      <p aria-live="polite">{completed ? `รอบล่าสุดรวม ${clusterName(completed.left)} กับ ${clusterName(completed.right)} ที่ระดับ ${rounded(completed.height)}` : 'รอบเริ่มต้น · ลูกค้าแต่ละรายอยู่คนละกลุ่ม'}</p></>}
       {round === merges.length && <label className="agg-cut">
         <strong>ลากเส้นตัดเพื่อดูจำนวนกลุ่ม</strong>
         <input type="range" min={0} max={max} step="0.01" value={cut ?? max} onChange={event => setCut(Number(event.target.value))}/>
         <span>เส้นตัดที่ระดับ {rounded(cut ?? max)} · K = {visibleGroups.length}</span>
       </label>}
-      {view === 'lab' && <><div className="assessment-table agg-matrix"><table>
+      {view === 'lab' && next && <><div className="assessment-table agg-matrix"><table>
         <caption>{method === 'ward' ? 'ตาราง WCSS ที่เพิ่มขึ้นหากรวมกลุ่ม' : 'ตารางระยะทางของกลุ่มในรอบปัจจุบัน'}</caption>
         <thead><tr><th scope="col">กลุ่ม</th>{groups.map(group => <th scope="col" key={clusterName(group)}>{clusterName(group)}</th>)}</tr></thead>
         <tbody>{groups.map(a => <tr key={clusterName(a)}>
@@ -99,6 +99,18 @@ export function AgglomerativeExperiment({ view }: { view: 'distance' | 'lab' | '
             ? <mark>{rounded(next.height)}</mark> : rounded(clusterDistance(a, b, method))}</td>)}
         </tr>)}</tbody>
       </table></div>
-      {next && <p>ค่าที่ไฮไลต์คือคู่กลุ่มที่จะรวมในรอบถัดไป</p>}</>}
+      <div className="mp-guide">
+        <strong>รอบที่ {round+1} · ทำไมจึงรวม {clusterName(next.left)} กับ {clusterName(next.right)}</strong>
+        <p>1. อ่านตารางเพียงครึ่งเดียว เพราะคู่กลับด้านมีค่าเท่ากัน ข้ามช่องขีดที่เป็นกลุ่มเดียวกัน</p>
+        <p>2. เปรียบเทียบ {groups.length*(groups.length-1)/2} คู่ ค่าที่ไฮไลต์ {rounded(next.height)} ต่ำที่สุด</p>
+        <details key={round+method}><summary>ดูที่มาของค่า {rounded(next.height)} ทีละขั้น</summary><PairSteps a={next.left} b={next.right} method={method}/></details>
+
+      </div></>}
+      {view==='lab' && <div className="agg-toolbar">
+        <button className="button secondary" disabled={!round} onClick={()=>goTo(round-1)}>ย้อนกลับ</button>
+        {next ? <button className="button primary" onClick={()=>goTo(round+1)}>ขั้นถัดไป · รวม {clusterName(next.left)} กับ {clusterName(next.right)}</button> :
+          <button className="button primary" onClick={()=>onPractice?.(method)}>{resume?'กลับไปฝึกต่อ':'เริ่มฝึกเอง'}</button>}
+        {round>0 && <button className="button secondary" onClick={reset}>ดูใหม่</button>}
+      </div>}
     </section>;
 }

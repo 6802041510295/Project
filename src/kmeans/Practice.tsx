@@ -1,3 +1,4 @@
+import type { Dataset } from './practiceData';
 import { useState } from 'react';
 import type { FormEvent, RefObject } from 'react';
 import { Scatter } from './Charts';
@@ -19,7 +20,8 @@ type PointEdit = {
   onCancel: () => void;
 };
 
-export default function KMeansPractice({ points, rounds, graphRef, pointEdit, pointNotice }: {
+export default function KMeansPractice({ dataset, points, rounds, graphRef, pointEdit, pointNotice }: {
+  dataset: Dataset;
   points: Point[];
   rounds: Round[];
   graphRef: RefObject<HTMLDivElement | null>;
@@ -109,7 +111,7 @@ export default function KMeansPractice({ points, rounds, graphRef, pointEdit, po
   }
 
   return <section className="km-practice" aria-labelledby="km-practice-title">
-    <h3 id="km-practice-title">ลองคำนวณเอง</h3>
+    <h3 id="km-practice-title">แบบฝึกหัด</h3>
     <ol className="km-stages" aria-label="ลำดับแบบฝึกหัด">
       {titles.map((title, i) => <li key={title} aria-current={i === stage ? 'step' : undefined}>{i + 1}. {title}</li>)}
     </ol>
@@ -129,7 +131,7 @@ export default function KMeansPractice({ points, rounds, graphRef, pointEdit, po
         </div> : (pickingCenter || pointNotice) && <div className="km-graph-picker" role="status">
           {pickingCenter ? (pickedCenter ? `พิกัดที่เลือก ${coords(pickedCenter)}` : 'คลิกหรือแตะกราฟเพื่อเลือกตำแหน่ง Centroid ใหม่') : pointNotice}
         </div>}
-        <Scatter label="กราฟลูกค้าและ Centroid แกน X คือจำนวนขนม แกน Y คือจำนวนเครื่องดื่ม" points={points}
+        <Scatter label={`กราฟ${dataset.subject} และ Centroid แกน X คือ ${dataset.xLabel} แกน Y คือ ${dataset.yLabel}`} points={points}
           centers={finished ? round.updated : round.centers} bounds={round.centers} selected={pointIndex} palette={palette}
           centroidLabels={centroidLabels}
           groups={stage >= 2 ? round.assigned : undefined} previous={finished ? round.centers : undefined}
@@ -137,8 +139,8 @@ export default function KMeansPractice({ points, rounds, graphRef, pointEdit, po
           placement={pointEdit ?? (stage === 2
             ? { position: correct ? expectedCenter : pickedCenter, onPick: pickingCenter ? pickCenter : undefined }
             : undefined)}/>
-        <p className="km-legend">● ลูกค้า · × Centroid</p>
-        <p className="km-small km-customer-graph-units"><b>X</b> ขนม (ชิ้น) · <b>Y</b> เครื่องดื่ม (ขวด)</p>
+        <p className="km-legend">● {dataset.subject} · × Centroid</p>
+        <p className="km-small km-customer-graph-units"><b>X</b> {dataset.xLabel} · <b>Y</b> {dataset.yLabel}</p>
       </div>
       <div className="km-calculation km-practice-panel">
         <div aria-live="polite">
@@ -147,7 +149,7 @@ export default function KMeansPractice({ points, rounds, graphRef, pointEdit, po
         </div>
         {finished ? <>
           <p>จุด {point.id} อยู่ในกลุ่ม C{group + 1} · Centroid ของกลุ่ม {coords(round.centers[group])} → <strong>{coords(expectedCenter)}</strong></p>
-          <p className="km-status">กลุ่มนี้ซื้อขนมเฉลี่ย <strong>{format(expectedCenter.x)} ชิ้น</strong> และเครื่องดื่มเฉลี่ย <strong>{format(expectedCenter.y)} ขวด</strong> ต่อคนใน 1 เดือน</p>
+          <p className="km-status">ค่าเฉลี่ยของกลุ่มนี้ · {dataset.id==='mall' ? <>อายุ {format(expectedCenter.x*2+18)} ปี · ยอดซื้อ {format(expectedCenter.y*500)} บาท</> : <>{dataset.xLabel} = {format(expectedCenter.x)} · {dataset.yLabel} = {format(expectedCenter.y)}</>}</p>
           <p>{round.stable ? 'Centroid ทุกตัวคงที่แล้ว จึงหยุดจัดกลุ่ม'
             : nextRound ? 'ยังมี Centroid ขยับ รอบถัดไปใช้พิกัดใหม่ของทุกกลุ่ม'
               : 'ถึงจำนวนรอบสูงสุดของการทดลองแล้ว'}</p>
@@ -157,10 +159,10 @@ export default function KMeansPractice({ points, rounds, graphRef, pointEdit, po
           </div>
         </> : <form onSubmit={check} noValidate>
           {stage === 0 && <>
-            <label>ลูกค้าที่ต้องการคำนวณ<select value={pointIndex} disabled={correct} onChange={event => restart(Number(event.target.value))}>
+            <label>{dataset.subject}ที่ต้องการคำนวณ<select value={pointIndex} disabled={correct} onChange={event => restart(Number(event.target.value))}>
               {points.map((member, i) => <option key={member.id} value={i}>{member.id} {coords(member)}</option>)}
             </select></label>
-            <p className="km-status">ลูกค้า <strong>{point.id}</strong> ซื้อขนม <strong>{format(point.x)} ชิ้น</strong> และเครื่องดื่ม <strong>{format(point.y)} ขวด</strong> · พิกัด {coords(point)}</p>
+            <p className="km-status">{dataset.subject} <strong>{point.id}</strong> · {dataset.xLabel} = {format(point.x)} · {dataset.yLabel} = {format(point.y)} · พิกัด {coords(point)}</p>
             <p>ใช้พิกัดบนกราฟวัดระยะถึง Centroid ทุกตัว ปัดคำตอบเป็นทศนิยม 2 ตำแหน่งได้</p>
             <p className="km-formula">ระยะ = √[(x₂ − x₁)² + (y₂ − y₁)²]</p>
             <fieldset disabled={correct}>
