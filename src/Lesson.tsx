@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { BookOpen, Image, List } from 'lucide-react';
-import { agglomerativePath, clusteringUnit, kmeansPath, lessonTopics, units, url } from './model';
+import { agglomerativePath, clusteringUnit, decisionTreePath, kmeansPath, lessonTopics, units, url } from './model';
 import type { ChapterRoute, QuizMode, ReadingSection, Topic } from './model';
 import { Progress, UnitIcon } from './Shell';
 import { ChapterShortcuts } from './ChapterNavigation';
@@ -11,6 +11,7 @@ import { ClusteringConcepts } from './clustering/Concepts';
 import { ClusteringApplications } from './clustering/Applications';
 import { ClusteringDistance, ClusteringEvaluation } from './clustering/Measures';
 import { AgglomerativeChapter } from './clustering/AgglomerativeChapter';
+import { DecisionTreeLesson } from './decisionTree/Lesson';
 import { coursePath, unitProgress } from './courseProgress';
 import { useCourseHistory, useLearningSession } from './account/LearningSession';
 
@@ -50,7 +51,11 @@ function ClusteringAlgorithms() {
 export function LessonSection({ topic, previous, next, index }: { topic: Topic; previous?: Topic; next?: Topic; index: number }) {
   return <section id="chapter-topic" className="panel lesson-section" aria-labelledby="topic-title">
     <div className="topic-heading"><span className="topic-index">{topic.number}</span><h2 id="topic-title">{topic.title}</h2></div>
-    {topic.number === '4.1' ? <ClusteringConcepts/> : topic.number === '4.2' ? <ClusteringApplications/> : topic.number === '4.3' ? <ClusteringDistance/> : topic.number === '4.4' ? <ClusteringAlgorithms/> : topic.number === '4.5' ? <ClusteringEvaluation/> : <div className="lesson-placeholders">
+    {topic.number === '3.4' ? <div className="dt-box">
+      <h3>3.4.1 Decision Tree</h3>
+      <p>เรียนรู้การแยกข้อมูลด้วย Entropy และ Information Gain แล้วทดลองสร้างต้นไม้และทำนายผล</p>
+      <div><Link className="button primary" to={decisionTreePath()}>เข้าสู่บทเรียน Decision Tree</Link></div>
+    </div> : topic.number === '4.1' ? <ClusteringConcepts/> : topic.number === '4.2' ? <ClusteringApplications/> : topic.number === '4.3' ? <ClusteringDistance/> : topic.number === '4.4' ? <ClusteringAlgorithms/> : topic.number === '4.5' ? <ClusteringEvaluation/> : <div className="lesson-placeholders">
       <div className="theory-placeholder"><BookOpen size={24}/><p>พื้นที่สำหรับเนื้อหาบทเรียน</p></div>
       <div className="illustration-placeholder"><Image size={23}/><p>พื้นที่สำหรับภาพประกอบและกราฟ</p></div>
     </div>}
@@ -84,19 +89,20 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
   const topics = lessonTopics(unit);
   const position = topics.findIndex(item => item.number === topic);
   const changeQuiz = (mode: QuizMode) => navigate(url('lessons', unit, topic, 'quiz', mode), { replace: true });
-  const separateTopics = unit === clusteringUnit;
+  const separateTopics = unit === clusteringUnit || topic === '3.4';
   return <div className="lesson-page page-flow">
     <nav aria-label="ตำแหน่งปัจจุบัน" className="breadcrumb">
       <Link to={url('home')}>Home</Link><span aria-hidden="true">/</span>
       <Link to={url('lessons')}>Lessons</Link><span aria-hidden="true">/</span>
-      {route.kmeansSection || route.agglomerativeSection ? <>
+      {route.kmeansSection || route.agglomerativeSection || route.decisionTreeSection ? <>
         <Link to={url('lessons', unit)}>Unit {unit + 1}</Link><span aria-hidden="true">/</span>
-        <span aria-current="page">{route.agglomerativeSection ? 'Agglomerative Clustering' : 'K-Means Clustering'}</span>
+        <span aria-current="page">{route.decisionTreeSection ? 'Decision Tree' : route.agglomerativeSection ? 'Agglomerative Clustering' : 'K-Means Clustering'}</span>
       </> : <span aria-current="page">Unit {unit + 1}</span>}
     </nav>
-    {route.kmeansSection ? <KMeansLesson section={route.kmeansSection}/> : route.agglomerativeSection ? <AgglomerativeChapter section={route.agglomerativeSection}/> : <>
+    {route.decisionTreeSection ? <DecisionTreeLesson section={route.decisionTreeSection}/>
+      : route.kmeansSection ? <KMeansLesson section={route.kmeansSection}/> : route.agglomerativeSection ? <AgglomerativeChapter section={route.agglomerativeSection}/> : <>
       <LessonHeader index={unit}/>
-      <ChapterShortcuts route={route} reading={reading}/>
+      {topic !== '3.4' && <ChapterShortcuts route={route} reading={reading}/>}
       {(!separateTopics || !route.activity) && <LessonSection topic={topics[position]} previous={topics[position - 1]} next={topics[position + 1]} index={unit}/>}
       {!separateTopics && <InteractiveLabPlaceholder clustering={false}/>}
       {(!separateTopics || route.activity === 'video') && <VideoPlaceholder/>}

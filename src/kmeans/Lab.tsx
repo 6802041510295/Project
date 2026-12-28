@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import { PointEditor, customerCountLimit } from './PointEditor';
-import KMeansPractice from './Practice';
+import KMeansPractice, { KMeansPracticeSetup } from './Practice';
+import type { PointEdit } from './Practice';
 import WorkedExample from './WorkedExample';
 import { coords, format, run } from './math';
 import type { Point, Position } from './math';
@@ -11,14 +12,6 @@ import { ShoppingBasket, Store, BookOpen, MapPin } from 'lucide-react';
 const icons = [ShoppingBasket, Store, BookOpen, MapPin];
 const defaultDataset = datasets[0];
 const maxPracticeK = 6;
-
-function startingCenters(points: Point[], seedIndices: number[], k: number): Position[] {
-  const orderedIndices = [...new Set([...seedIndices, ...points.keys()])];
-  return orderedIndices.slice(0, k).map(index => {
-    const { x, y } = points[index];
-    return { x, y };
-  });
-}
 
 export function KMeansLab() {
   return <section id="chapter-lab" className="panel chapter-activity km-block km-lab" aria-labelledby="km-lab-title">
@@ -38,12 +31,15 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
   const [dataset, setDataset] = useState(defaultDataset);
   const [edited, setEdited] = useState(false);
   const [points, setPoints] = useState(defaultDataset.points);
-  const [seeds, setSeeds] = useState(() => startingCenters(defaultDataset.points, defaultDataset.seedIndices, defaultDataset.defaultK));
+  const [k, setK] = useState(defaultDataset.defaultK);
+  const [seeds, setSeeds] = useState<Position[]>([]);
+  const [seedNotice, setSeedNotice] = useState('');
   const [editorVersion, setEditorVersion] = useState(0);
   const [practiceVersion, setPracticeVersion] = useState(0);
   const [pointEdit, setPointEdit] = useState<{ index: number; position?: Position }>();
   const [pointNotice, setPointNotice] = useState('');
-  const rounds = useMemo(() => run(points, seeds), [points, seeds]);
+  const ready = seeds.length === k;
+  const rounds = useMemo(() => ready ? run(points, seeds) : [], [points, ready, seeds]);
 
   function restartPractice() {
     setPracticeVersion(value => value + 1);
@@ -55,14 +51,26 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
     setEdited(false);
     setPointEdit(undefined);
     setPointNotice('');
-    setSeeds(startingCenters(next.points, next.seedIndices, next.defaultK));
+    setK(next.defaultK);
+    clearCenters();
     setEditorVersion(value => value + 1);
+  }
+
+  function clearCenters() {
+    setSeeds([]);
+    setSeedNotice('');
     restartPractice();
   }
 
-  function moveCenter(index: number, position: Position) {
-    setSeeds(current => current.map((center, i) => i === index ? position : center));
-    restartPractice();
+  function placeCenter({ x, y }: Position) {
+    if (ready || pointEdit) return;
+    const position = { x: Math.round(x) || 0, y: Math.round(y) || 0 };
+    if (seeds.some(seed => seed.x === position.x && seed.y === position.y)) {
+      setSeedNotice('ตำแหน่งนี้มี Centroid แล้ว กรุณาเลือกพิกัดอื่น');
+      return;
+    }
+    setSeedNotice('');
+    setSeeds(current => [...current, position]);
   }
 
   function savePoint(index: number, position: Position) {
@@ -75,7 +83,7 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
     });
     setPointEdit(undefined);
     setEdited(true);
-    restartPractice();
+    clearCenters();
   }
 
   function startPickingPoint(index: number) {
@@ -93,12 +101,23 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
     savePoint(index, position);
   }
 
+  const graphPointEdit: PointEdit | undefined = pointEdit && {
+    label: pointEdit.index === points.length ? 'เลือกตำแหน่งของจุดใหม่' : `เลือกตำแหน่งใหม่ของจุด ${points[pointEdit.index].id}`,
+    position: pointEdit.position,
+    onPick: ({ x, y }) => {
+      const count = (value: number) => Math.min(customerCountLimit, Math.max(0, Math.round(value)));
+      setPointEdit(previous => previous && { ...previous, position: { x: count(x), y: count(y) } });
+    },
+    onSave: savePickedPoint,
+    onCancel: () => setPointEdit(undefined),
+  };
+
   return <section className="panel chapter-activity km-block km-lab" aria-labelledby="km-practice-page-title">
     <header className="km-lab-heading">
       <span className="topic-index">{number}</span>
       <div>
         <h2 id="km-practice-page-title">{title}</h2>
-        <p>{dataset.label} · {points.length} จุด · K = {seeds.length}</p>
+        <p>{dataset.label} · {points.length} จุด · K = {k}</p>
       </div>
     </header>
     <section className="km-picker" aria-labelledby="km-choose">
@@ -112,7 +131,7 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
           <span>{item.points.length} จุด · K = {item.defaultK}</span>
         </button>;
       })}</div>
-      <p className="km-small">การเปลี่ยนชุดจะเริ่มรอบแรกด้วยค่า K และจุดเริ่มต้นของชุดใหม่ คำตอบและจุดที่แก้ไขไว้จะถูกล้าง</p>
+      <p className="km-small">เมื่อเปลี่ยนชุดข้อมูล ให้เลือกตำแหน่ง Centroid ใหม่ คำตอบและจุดที่แก้ไขไว้จะถูกล้าง</p>
     </section>
     <section className="km-card km-customer-context" aria-labelledby="km-customer-title">
       <h3 id="km-customer-title" aria-live="polite">{dataset.label} · {edited ? 'ข้อมูลที่แก้ไขเอง' : 'ข้อมูลจำลอง'}</h3>
@@ -136,36 +155,24 @@ export function KMeansPracticePage({ number, title }: { number: string; title: s
       <h3 id="km-controls-title">ตั้งค่าการทดลอง</h3>
       <div className="km-controls">
         <button type="button" className="button secondary" onClick={()=>loadDataset(dataset)}>เริ่มชุดนี้ใหม่</button>
-        <label>จำนวนกลุ่ม K<select value={seeds.length} onChange={event => {
-          setSeeds(startingCenters(points, dataset.seedIndices, Number(event.target.value)));
-          restartPractice();
+        <label>จำนวนกลุ่ม K<select value={k} onChange={event => {
+          setK(Number(event.target.value));
+          setPointEdit(undefined);
+          clearCenters();
         }}>
           {points.slice(1, maxPracticeK).map((_, index) => <option key={index + 2} value={index + 2}>{index + 2}</option>)}
         </select></label>
       </div>
-      <div className="km-seeds">{seeds.map((seed, i) => {
-        const match = points.findIndex(point => point.x === seed.x && point.y === seed.y);
-        return <label key={i}>จุดเริ่มต้น C{i + 1}<select value={match} onChange={event => moveCenter(i, points[Number(event.target.value)])}>
-          <option value={-1} disabled>{coords(seed)} · พิกัดที่ลาก</option>
-          {points.map((point, j) => <option key={point.id} value={j}>{point.id} {coords(point)}</option>)}
-        </select></label>;
-      })}</div>
       <PointEditor dataset={dataset} key={editorVersion} points={points} onSave={(index, position) => {
         setPointNotice('');
         savePoint(index, position);
       }} onPick={startPickingPoint} onCancelPick={() => setPointEdit(undefined)}/>
     </aside>
-    <KMeansPractice dataset={dataset} key={practiceVersion} points={points} rounds={rounds} graphRef={graphCard} pointNotice={pointNotice}
-      pointEdit={pointEdit && {
-        label: pointEdit.index === points.length ? 'เลือกตำแหน่งของจุดใหม่' : `เลือกตำแหน่งใหม่ของจุด ${points[pointEdit.index].id}`,
-        position: pointEdit.position,
-        onPick: ({ x, y }) => {
-          const count = (value: number) => Math.min(customerCountLimit, Math.max(0, Math.round(value)));
-          setPointEdit(previous => previous && { ...previous, position: { x: count(x), y: count(y) } });
-        },
-        onSave: savePickedPoint,
-        onCancel: () => setPointEdit(undefined),
-      }}/>
+    {ready ? <KMeansPractice dataset={dataset} key={practiceVersion} points={points} rounds={rounds}
+      graphRef={graphCard} pointNotice={pointNotice} pointEdit={graphPointEdit} onResetCenters={clearCenters}/>
+      : <KMeansPracticeSetup dataset={dataset} points={points} k={k} seeds={seeds} seedNotice={seedNotice}
+        graphRef={graphCard} pointNotice={pointNotice} pointEdit={graphPointEdit} onPickCenter={placeCenter}
+        onUndoCenter={() => { setSeeds(current => current.slice(0, -1)); setSeedNotice(''); }}/> }
     <p className="km-small">เมื่อระยะทางเท่ากัน ระบบเลือกกลุ่มเลขน้อยที่สุด กลุ่มว่างใช้ตำแหน่ง Centroid เดิม ตัวเลขที่แสดงปัดเศษเพื่อให้อ่านง่าย</p>
   </section>;
 }

@@ -31,6 +31,21 @@ assert.equal((await readIdentity(new Request('https://example.org',{headers}),{D
 const {assessmentApi}=await import('./worker/assessment.ts')
 const {pretest}=await import('./src/assessment/pretest.ts')
 const {routeFromPath}=await import('./src/model.ts')
+const {buildTree, decisionRules, decimal, matchesRule, purchases, purchaseTree, rankedSplits}=await import('./src/decisionTree/math.ts')
+const {coursePath, isCoursePath}=await import('./src/courseProgress.ts')
+const treeLab=routeFromPath('/lessons/3/3.4.1/lab')
+assert.equal(pretest(treeLab).path,'/quiz/pre/3/3.4.1')
+assert.equal(coursePath(treeLab),'/lessons/3/3.4.1/lab')
+assert(isCoursePath('/lessons/3/3.4.1/lab'))
+assert(!isCoursePath('/lessons/3/3.4.1/video'))
+assert.deepEqual(rankedSplits(purchases).map(({feature,weighted})=>[feature,decimal(weighted)]),[
+  ['price','0.4636'],['promotion','0.8571'],['need','0.9650'],
+])
+assert.equal(decisionRules(purchaseTree).length,4)
+for (const root of ['price','promotion','need']) {
+  const rules=decisionRules(buildTree(purchases,undefined,root))
+  assert(purchases.every(row=>rules.find(rule=>matchesRule(rule,row))?.buys===row.buys))
+}
 for (const [lesson,topic,count] of [['4','clustering',10],['4/4.4.1/applications','kmeans',16],['4/4.4.2','agglomerative',15]]) {
   assert.equal(pretest(routeFromPath('/lessons/'+lesson)).api,topic)
   const endpoint='/api/assessment/'+topic+'/pre'
@@ -56,7 +71,9 @@ assert.equal(routeFromPath('/lessons/4/4.4.1/lab/practice').kmeansSection,'pract
 assert.equal(routeFromPath('/lessons/4/4.4.1/practice').kmeansSection,'practice')
 assert.equal(datasets.length,4)
 for (const ds of datasets) {
-  const rounds=run(ds.points,ds.seedIndices.map(i=>ds.points[i]))
+  const step = Math.floor(ds.points.length / ds.defaultK)
+  const firstCenters = Array.from({length: ds.defaultK}, (_, i) => ds.points[i * step])
+  const rounds=run(ds.points, firstCenters)
   assert.equal(rounds.at(-1).stable,true)
   for (const r of rounds) {
     assert.equal(r.groups.length,ds.defaultK)

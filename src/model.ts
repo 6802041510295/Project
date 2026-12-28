@@ -46,6 +46,19 @@ export const quizModes = ['pre', 'practice', 'post'] as const;
 export type QuizMode = typeof quizModes[number];
 export type Page = 'home' | 'lessons' | 'progress' | 'account' | 'quiz';
 export const clusteringUnit = 3;
+export const classificationUnit = 2;
+export const decisionTreeTopic = '3.4.1';
+export const decisionTreeSections = [
+  { id: 'definition', title: 'Decision Tree คืออะไร' },
+  { id: 'structure', title: 'องค์ประกอบของต้นไม้' },
+  { id: 'entropy', title: 'Entropy และ Weighted Entropy' },
+  { id: 'gain', title: 'Information Gain' },
+  { id: 'build', title: 'ขั้นตอนการสร้างต้นไม้' },
+  { id: 'rules', title: 'กฎ IF–THEN และการทำนาย' },
+  { id: 'lab', title: 'ทดลอง Decision Tree' },
+  { id: 'practice', title: 'แบบฝึกหัด Decision Tree' },
+] as const;
+export type DecisionTreeSectionId = typeof decisionTreeSections[number]['id'];
 export const kmeansTopic = '4.4.1';
 export const agglomerativeTopic = '4.4.2';
 export const agglomerativeSections = [
@@ -73,7 +86,7 @@ export const kmeansSections = [
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 
-export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId };
+export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId; decisionTreeSection?: DecisionTreeSectionId };
 export type Route = { page: Page; unit?: undefined } | ChapterRoute;
 
 export function lessonTopics(index: number) {
@@ -87,12 +100,18 @@ export function routeFromPath(path: string): Route {
   const index = Number(unit) - 1;
   if (!Number.isInteger(index) || !units[index]) return { page };
   const topics = lessonTopics(index);
+  if (index === classificationUnit && rawTopic === decisionTreeTopic) {
+    const section = rawActivity === 'quiz' && rawMode === 'practice' ? 'practice' : rawActivity;
+    const decisionTreeSection = decisionTreeSections.find(item => item.id === section)?.id ?? 'definition';
+    return { page, unit: index, topic: decisionTreeTopic, decisionTreeSection };
+  }
   const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video'
     : rawTopic === kmeansTopic && rawActivity === 'lab' && rawMode === 'practice' ? 'practice'
     : rawActivity;
   const activity = activityIds.find(item => item === sectionPath);
   const isAgglomerative = index === clusteringUnit && rawTopic === agglomerativeTopic;
-  const chosen = index === clusteringUnit && activity === 'lab' && !isAgglomerative ? kmeansTopic : rawTopic;
+  const chosen = index === clusteringUnit && activity === 'lab' && !isAgglomerative
+    ? kmeansTopic : rawTopic || (index === classificationUnit ? '3.4' : undefined);
   const topic = topics.find(item => item.number === chosen) ?? topics[0];
   const requestedSection = sectionPath === 'example' ? 'lab' : sectionPath;
   const kmeansSection = topic.number === kmeansTopic
@@ -119,6 +138,11 @@ export function url(page: Page, unit?: number, topic?: string, activity?: Activi
 
 export function kmeansPath(section: KMeansSectionId = 'definition') {
   const base = url('lessons', clusteringUnit, kmeansTopic);
+  return section === 'definition' ? base : `${base}/${section}`;
+}
+
+export function decisionTreePath(section: DecisionTreeSectionId = 'definition') {
+  const base = url('lessons', classificationUnit, decisionTreeTopic);
   return section === 'definition' ? base : `${base}/${section}`;
 }
 

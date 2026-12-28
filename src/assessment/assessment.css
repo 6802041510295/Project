@@ -38,6 +38,7 @@
 .assessment-landing .assessment-switch b { font-size: clamp(1rem, 2vw, 1.3rem); }
 .assessment-back { justify-self: start; color: #6138b6; text-decoration: underline; text-underline-offset: .2em; }
 .assessment-list { padding: 0; margin: 0; display: grid; gap: .65rem; list-style: none; }
+.assessment-unit { display:grid; gap:.65rem; }
 .assessment-list.units { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .assessment-list a, .assessment-locked { display: flex; align-items: center; justify-content: space-between; gap: .65rem; min-height: 55px; padding: .8rem .95rem; border: 1px solid #e5def6; border-radius: 12px; overflow-wrap: anywhere; }
 .assessment-list.units small, .assessment-list.units strong { display: block; }

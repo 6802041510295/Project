@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardList, ChevronRight, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
-import { url, kmeansPath, agglomerativePath } from '../model';
+import { url, kmeansPath, agglomerativePath, decisionTreePath } from '../model';
 import { questions } from './questions';
 import { agglomerativeQuestions } from './agglomerativeQuestions';
 import { clusteringQuestions } from './clusteringQuestions';
 import { AgglomerativeContext, DendrogramChoice } from './AgglomerativeContext';
+import { decisionTreeQuestions } from './decisionTreeQuestions';
+import { DecisionTreeContext, decisionTreeContextQuestions } from './DecisionTreeContext';
 import './assessment.css';
 
 const modes = [
@@ -17,20 +19,24 @@ const modes = [
 type Mode = typeof modes[number]['id'];
 type Result = { score: number; submittedAt: string; correct?: number[]; selected?: number[] | null };
 const topicRows = [
-  { route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
-  { route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
-  { route: '4.4.2', title: 'Agglomerative Clustering', api: 'agglomerative', bank: agglomerativeQuestions },
+  { unit: '3', route: '3.4.1', title: 'Decision Tree', api: 'decision-tree', bank: decisionTreeQuestions },
+  { unit: '4', route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
+  { unit: '4', route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
+  { unit: '4', route: '4.4.2', title: 'Agglomerative Clustering', api: 'agglomerative', bank: agglomerativeQuestions },
 ] as const;
 type QuizTopic = typeof topicRows[number];
+const assessmentUnits = [
+  { id: '3', title: 'หน่วยที่ 3 การจำแนกประเภทข้อมูล (Classification)' },
+  { id: '4', title: 'หน่วยที่ 4 การจัดกลุ่มข้อมูล (Clustering)' },
+];
 
 export function Assessment({ path }: { path: string }) {
   const [, , modeId, unit, topic, ...rest] = path.split('/');
   const mode = modes.find(item => item.id === modeId);
-  const selectedTopic = topicRows.find(item => item.route === topic);
-  if ((modeId && !mode) || (unit && unit !== '4') || (topic && (!selectedTopic || !unit)) || rest.length) {
+  const selectedTopic = topicRows.find(item => item.route === topic && item.unit === unit);
+  if ((modeId && !mode) || (unit && !assessmentUnits.some(item => item.id === unit)) || (topic && !selectedTopic) || rest.length) {
     return <Navigate to="/quiz" replace/>;
   }
-  const base = mode ? `/quiz/${mode.id}/4` : '/quiz';
   return <section className={`panel assessment${mode ? '' : ' assessment-landing'}`} aria-labelledby="assessment-title">
     <header className="assessment-header">
       <span className="assessment-icon"><ClipboardList aria-hidden="true"/></span>
@@ -42,16 +48,16 @@ export function Assessment({ path }: { path: string }) {
         <b>{item.title}</b><small>{item.english}</small>
       </Link>)}
     </nav>
-    {mode && !topic && <>
-      <h2>หน่วยที่ 4 การจัดกลุ่มข้อมูล (Clustering)</h2>
+    {mode && !topic && assessmentUnits.filter(item => !unit || item.id === unit).map(item => <section className="assessment-unit" key={item.id}>
+      <h2>{item.title}</h2>
       <ul className="assessment-list">
-        {topicRows.map(({ route, title, bank }) => <li key={route}>
-          <Link to={`${base}/${route}`}>
+        {topicRows.filter(row => row.unit === item.id).map(({ route, title, bank }) => <li key={route}>
+          <Link to={`/quiz/${mode.id}/${item.id}/${route}`}>
             <strong>{title}</strong><span className="assessment-status">{bank.length} ข้อ <ChevronRight size={17} aria-hidden="true"/></span>
           </Link>
         </li>)}
       </ul>
-    </>}
+    </section>)}
     {mode && selectedTopic && <Quiz key={path} mode={mode.id} title={mode.title} topic={selectedTopic}/>}
   </section>;
 }
@@ -91,6 +97,7 @@ function CaseStudy({ index }: { index: number }) {
 
 function QuestionContext({topic,index}:{topic:QuizTopic;index:number}) {
   return <>
+        {topic.api === 'decision-tree' && <DecisionTreeContext index={index}/>}
         {topic.api === 'agglomerative' && <AgglomerativeContext number={index + 1}/>}
         {topic.api === 'kmeans' && <CaseStudy key={index} index={index}/>}
         {topic.api === 'clustering' && index === 9 && <div className="assessment-context assessment-table"><table>
@@ -122,9 +129,12 @@ function Review({topic,result}:{topic:QuizTopic;result:Result}) {
         <p>{prompt}</p>
         {choice!==undefined && !ok && <div className="review-miss">คุณตอบ <b>{letters[choice]}.</b> {options[choice]}{chart && <DendrogramChoice index={choice}/>}</div>}
         <div className="review-ok">{ok?'คุณตอบถูก':'เฉลย'} <b>{letters[right]}.</b> {options[right]}{chart && <DendrogramChoice index={right}/>}</div>
+        {topic.api === 'decision-tree' && <p>{topic.bank[i][3]}</p>}
         {(topic.api==='kmeans' && (customerTableQuestions.has(i+1)||i===0||i===10) ||
           topic.api==='agglomerative' && [3,4,5,6,9,10,12,14].includes(i+1) ||
-          topic.api==='clustering' && i===9) && <details><summary>ดูข้อมูลประกอบโจทย์</summary><QuestionContext topic={topic} index={i}/></details>}
+          topic.api==='clustering' && i===9 ||
+          topic.api==='decision-tree' && decisionTreeContextQuestions.includes(i)) &&
+          <details><summary>ดูข้อมูลประกอบโจทย์</summary><QuestionContext topic={topic} index={i}/></details>}
       </article>;
     })}
   </section>;
@@ -138,8 +148,10 @@ async function loadResult(endpoint: string, options?: RequestInit) {
 
 function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTopic }) {
   const location = useLocation();
-  const defaultLesson = topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
-  const video = topic.api === 'kmeans' ? kmeansPath('video') : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
+  const isDecisionTree = topic.api === 'decision-tree';
+  const defaultLesson = isDecisionTree ? decisionTreePath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
+  const reviewTarget = isDecisionTree ? decisionTreePath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
+    : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
   const requested = location.state?.lesson;
   const target = typeof requested === 'string' && requested.startsWith('/lessons/') ? requested : defaultLesson;
   const [index, setIndex] = useState(0);
@@ -191,7 +203,7 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
   }
 
   return <>
-    <Link className="assessment-back" to={`/quiz/${mode}/4`}>กลับไปเลือกหัวข้อ</Link>
+    <Link className="assessment-back" to={`/quiz/${mode}`}>กลับไปเลือกหัวข้อ</Link>
     <h2>{topic.title}</h2>
     {loadFailed ? <div role="alert">
       <p>โหลดสถานะแบบทดสอบไม่ได้</p>
@@ -200,7 +212,7 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
       : result ? <><div className="assessment-result" role="status">
         <Trophy aria-hidden="true"/><div><h3>บันทึกคะแนน{title}แล้ว</h3><p>ถูก {result.score} ข้อ · ผิด {total - result.score} ข้อ</p></div>
         <strong>{result.score} / {total}</strong>
-        {mode === 'post' && <Link className="button primary" replace to={video}>ไปดูวิดีโอ</Link>}
+        {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isDecisionTree ? 'กลับไปฝึก Decision Tree' : 'ไปดูวิดีโอ'}</Link>}
         {mode === 'pre' && <Link className="button primary" replace to={target}>เริ่มเรียน {topic.title}</Link>}
       </div>
       {mode==='post' && <Review topic={topic} result={result}/>}

@@ -12,7 +12,7 @@ const matches = (value: string, expected: number) =>
 const distanceLabels = { correct: 'ถูกต้อง', wrong: 'ยังไม่ถูก', missing: 'ยังไม่ได้กรอก' };
 type DistanceCheck = keyof typeof distanceLabels;
 
-type PointEdit = {
+export type PointEdit = {
   label: string;
   position?: Position;
   onPick: (position: Position) => void;
@@ -20,14 +20,83 @@ type PointEdit = {
   onCancel: () => void;
 };
 
-export default function KMeansPractice({ dataset, points, rounds, graphRef, pointEdit, pointNotice }: {
+type PracticeGraphProps = {
   dataset: Dataset;
   points: Point[];
-  rounds: Round[];
   graphRef: RefObject<HTMLDivElement | null>;
   pointEdit?: PointEdit;
   pointNotice: string;
+};
+
+function PracticeStages({ stage }: { stage: number }) {
+  return <ol className="km-stages" aria-label="ลำดับแบบฝึกหัด">
+    {titles.map((title, i) => <li key={title} aria-current={i === stage ? 'step' : undefined}>{i + 1}. {title}</li>)}
+  </ol>;
+}
+
+function PointEditControls({ edit }: { edit: PointEdit }) {
+  return <div className="km-graph-picker">
+    <strong>{edit.label}</strong>
+    <p className="km-small" role="status">{edit.position ? `พิกัดที่เลือก ${coords(edit.position)}` : 'คลิกหรือแตะตำแหน่งบนกราฟ'}</p>
+    <div className="km-actions">
+      <button type="button" className="button primary" disabled={!edit.position} onClick={edit.onSave}>บันทึกตำแหน่ง</button>
+      <button type="button" className="button secondary" onClick={edit.onCancel}>ยกเลิก</button>
+    </div>
+  </div>;
+}
+
+function graphLabel({ subject, xLabel, yLabel }: Dataset) {
+  return `กราฟ${subject} และ Centroid แกน X คือ ${xLabel} แกน Y คือ ${yLabel}`;
+}
+
+function GraphLegend({ dataset, hasCenters }: { dataset: Dataset; hasCenters: boolean }) {
+  return <>
+    <p className="km-legend">● {dataset.subject}{hasCenters && ' · × Centroid'}</p>
+    <p className="km-small km-customer-graph-units"><b>X</b> {dataset.xLabel} · <b>Y</b> {dataset.yLabel}</p>
+  </>;
+}
+
+export function KMeansPracticeSetup({
+  dataset, points, graphRef, pointEdit, pointNotice, k, seeds, seedNotice, onPickCenter, onUndoCenter,
+}: PracticeGraphProps & {
+  k: number;
+  seeds: Position[];
+  seedNotice: string;
+  onPickCenter: (position: Position) => void;
+  onUndoCenter: () => void;
 }) {
+  return <section className="km-practice" aria-labelledby="km-practice-title">
+    <h3 id="km-practice-title">แบบฝึกหัด</h3>
+    <PracticeStages stage={0}/>
+    <div className="km-card-grid km-two km-example-grid">
+      <div className="km-graph-card km-practice-graph" ref={graphRef} tabIndex={-1}>
+        {pointEdit ? <PointEditControls edit={pointEdit}/> : <div className="km-graph-picker" role="status">
+          {seedNotice || (pointNotice ? `${pointNotice} · ` : '') + `เลือกตำแหน่ง C${seeds.length + 1} บนกราฟ`}
+        </div>}
+        <Scatter label={graphLabel(dataset)} points={points} centers={seeds} bounds={[]}
+          centroidLabels={seeds.map((_, i) => `C${i + 1}`)}
+          onSelect={pointEdit ? undefined : i => onPickCenter(points[i])}
+          placement={pointEdit ?? { onPick: onPickCenter }}/>
+        <GraphLegend dataset={dataset} hasCenters={seeds.length > 0}/>
+      </div>
+      <div className="km-calculation km-practice-panel">
+        <h4>เลือก Centroid เริ่มต้น</h4>
+        <p>คลิกหรือแตะบนกราฟเพื่อวาง Centroid ให้ครบ {k} จุด ตำแหน่งจะปัดเป็นพิกัดจำนวนเต็มที่ใกล้ที่สุด</p>
+        <p className="km-small">ใช้คีย์บอร์ดได้โดยกด Tab ไปยังจุดข้อมูล แล้วกด Enter เพื่อเลือกจุดนั้น</p>
+        <p className="km-status" role="status">เลือกแล้ว {seeds.length} จาก {k} จุด</p>
+        {seeds.length > 0 && <>
+          <ul className="km-formula-rank">{seeds.map((seed, i) => <li key={i}>C{i + 1} {coords(seed)}</li>)}</ul>
+          <div className="km-actions"><button type="button" disabled={Boolean(pointEdit)} className="button secondary" onClick={onUndoCenter}>ยกเลิกจุดล่าสุด</button></div>
+        </>}
+        <p className="km-small">เมื่อเลือกครบแล้ว จะเริ่มขั้นคำนวณระยะทางทันที</p>
+      </div>
+    </div>
+  </section>;
+}
+
+export default function KMeansPractice({
+  dataset, points, rounds, graphRef, pointEdit, pointNotice, onResetCenters,
+}: PracticeGraphProps & { rounds: Round[]; onResetCenters: () => void }) {
   const [roundIndex, setRoundIndex] = useState(0);
   const [pointIndex, setPointIndex] = useState(0);
   const [showDistances, setShowDistances] = useState(false);
@@ -112,26 +181,17 @@ export default function KMeansPractice({ dataset, points, rounds, graphRef, poin
 
   return <section className="km-practice" aria-labelledby="km-practice-title">
     <h3 id="km-practice-title">แบบฝึกหัด</h3>
-    <ol className="km-stages" aria-label="ลำดับแบบฝึกหัด">
-      {titles.map((title, i) => <li key={title} aria-current={i === stage ? 'step' : undefined}>{i + 1}. {title}</li>)}
-    </ol>
+    <PracticeStages stage={stage}/>
     <div className="km-card-grid km-two km-example-grid">
       <div className="km-graph-card km-practice-graph" ref={graphRef} tabIndex={-1}>
         {stage < 2 && !pointEdit && <label className="km-practice-graph-toggle">
           <input type="checkbox" checked={showDistances} onChange={event => setShowDistances(event.target.checked)}/>
           แสดงเส้นระยะทาง
         </label>}
-        {pointEdit ? <div className="km-graph-picker">
-          <strong>{pointEdit.label}</strong>
-          <p className="km-small" role="status">{pointEdit.position ? `พิกัดที่เลือก ${coords(pointEdit.position)}` : 'คลิกหรือแตะตำแหน่งบนกราฟ'}</p>
-          <div className="km-actions">
-            <button type="button" className="button primary" disabled={!pointEdit.position} onClick={pointEdit.onSave}>บันทึกตำแหน่ง</button>
-            <button type="button" className="button secondary" onClick={pointEdit.onCancel}>ยกเลิก</button>
-          </div>
-        </div> : (pickingCenter || pointNotice) && <div className="km-graph-picker" role="status">
+        {pointEdit ? <PointEditControls edit={pointEdit}/> : (pickingCenter || pointNotice) && <div className="km-graph-picker" role="status">
           {pickingCenter ? (pickedCenter ? `พิกัดที่เลือก ${coords(pickedCenter)}` : 'คลิกหรือแตะกราฟเพื่อเลือกตำแหน่ง Centroid ใหม่') : pointNotice}
         </div>}
-        <Scatter label={`กราฟ${dataset.subject} และ Centroid แกน X คือ ${dataset.xLabel} แกน Y คือ ${dataset.yLabel}`} points={points}
+        <Scatter label={graphLabel(dataset)} points={points}
           centers={finished ? round.updated : round.centers} bounds={round.centers} selected={pointIndex} palette={palette}
           centroidLabels={centroidLabels}
           groups={stage >= 2 ? round.assigned : undefined} previous={finished ? round.centers : undefined}
@@ -139,8 +199,10 @@ export default function KMeansPractice({ dataset, points, rounds, graphRef, poin
           placement={pointEdit ?? (stage === 2
             ? { position: correct ? expectedCenter : pickedCenter, onPick: pickingCenter ? pickCenter : undefined }
             : undefined)}/>
-        <p className="km-legend">● {dataset.subject} · × Centroid</p>
-        <p className="km-small km-customer-graph-units"><b>X</b> {dataset.xLabel} · <b>Y</b> {dataset.yLabel}</p>
+        <GraphLegend dataset={dataset} hasCenters/>
+        {roundIndex === 0 && stage === 0 && !pointEdit && <div className="km-actions">
+          <button type="button" className="button secondary" onClick={onResetCenters}>เลือก Centroid ใหม่</button>
+        </div>}
       </div>
       <div className="km-calculation km-practice-panel">
         <div aria-live="polite">

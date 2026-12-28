@@ -32,6 +32,7 @@ function App() {
   const before = usePretest(test?.api, learner);
   const canReadLesson = before.status === 'done' && session.status === 'ready' && Boolean(session.viewer);
   const openLesson = route.unit !== undefined && canReadLesson;
+  const isDecisionTree = route.unit !== undefined && Boolean(route.decisionTreeSection);
   const [lessonModule, setLessonModule] = useState<typeof import('./Lesson')>();
   const [lessonFailed, setLessonFailed] = useState(false);
   const [reading, setReading] = useState<ReadingSection>('topic');
@@ -53,16 +54,16 @@ function App() {
     const activity = inChapter ? route.activity : undefined;
     if (route.unit === clusteringUnit && activity === 'lab' && !route.agglomerativeSection) {
       document.getElementById('chapter-lab')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    } else if (route.unit === clusteringUnit) window.scrollTo({ top: 0, behavior: 'instant' });
+    } else if (route.unit === clusteringUnit || isDecisionTree) window.scrollTo({ top: 0, behavior: 'instant' });
     else if (activity) document.getElementById(`chapter-${activity}`)?.scrollIntoView({ block: 'start', behavior });
     else if (behavior === 'smooth') document.getElementById('chapter-topic')?.scrollIntoView({ block: 'start', behavior });
     else window.scrollTo({ top: 0, behavior: 'instant' });
     setReading(activity ?? 'topic');
     previousUnit.current = route.unit;
-  }, [route, location.key, openLesson, lessonModule]);
+  }, [route, location.key, openLesson, lessonModule, isDecisionTree]);
 
   useEffect(() => {
-    if (!openLesson || route.unit === clusteringUnit) return;
+    if (!openLesson || route.unit === clusteringUnit || isDecisionTree) return;
     let pending = 0;
     function syncReading() {
       if (pending) return;
@@ -82,7 +83,7 @@ function App() {
       window.removeEventListener('scroll', syncReading);
       cancelAnimationFrame(pending);
     };
-  }, [route.unit, openLesson]);
+  }, [route.unit, openLesson, isDecisionTree]);
 
   if (session.status !== 'ready') {
     return <LoginFrame title="เข้าสู่ระบบ">

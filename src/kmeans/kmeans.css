@@ -112,8 +112,8 @@
 .km-lab-heading { display: flex; gap: 9px; align-items: center; padding: 10px 13px; border-radius: 10px; color: var(--km-purple); background: linear-gradient(110deg,#eee5ff,#eef1ff); }
 .km-lab-heading h2 { color: var(--km-ink); font-size: clamp(1.08rem, 2vw, 1.4rem); }
 .km-lab-heading p { color: #574779; font-size: .83rem; }
-.km-controls, .km-seeds { display: flex; flex-wrap: wrap; align-items: end; gap: 9px 13px; }
-.km-controls label, .km-seeds label {
+.km-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 9px 13px; }
+.km-controls label {
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -121,7 +121,7 @@
   font-size: .82rem;
   font-weight: 500;
 }
-.km-controls select, .km-seeds select {
+.km-controls select {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -254,8 +254,8 @@
 
 .km-lab .km-stages { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .km-play-controls, .km-play-plot, .km-calc-panel, .km-analysis { display: grid; align-content: start; gap: 10px; min-width: 0; }
-.km-play-controls :is(.km-controls, .km-seeds) { display: flex; align-items: end; gap: 8px; }
-.km-play-controls :is(.km-controls, .km-seeds) > label { flex: 1 1 112px; max-width: 250px; }
+.km-play-controls .km-controls { display: flex; align-items: end; gap: 8px; }
+.km-play-controls .km-controls > label { flex: 1 1 112px; max-width: 250px; }
 .km-calc-panel { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .km-calc-panel .km-output { align-self: start; }
 .km-draggable { cursor: grab; touch-action: none; }

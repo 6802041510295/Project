@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ChapterRoute } from '../model';
 
 export function pretest(route: ChapterRoute) {
+  if (route.decisionTreeSection) return { api: 'decision-tree', path: '/quiz/pre/3/3.4.1' };
   const unit = route.unit + 1;
   if (unit !== 4) return undefined;
   if (route.kmeansSection) return {api: 'kmeans', path: '/quiz/pre/4/4.4.1'};

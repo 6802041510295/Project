@@ -2,12 +2,14 @@ import type { Viewer, DemoLearningEvent } from './account/learningTypes';
 import { isCoursePath } from './courseProgress';
 import { videoQuestions } from './kmeans/videoQuestions';
 import { kmeansPath, kmeansSections } from './model';
+import { decisionTreeQuestions } from './assessment/decisionTreeQuestions';
 
 const ns = 'dm-demo-v1:';
 const current = ns+'active';
 const reply = (data:unknown, status=200) => Response.json(data,{status});
 const fail = (error:string) => reply({error},400);
 const keys: Record<string,number[]> = {
+  'decision-tree': decisionTreeQuestions.map(([, , answer]) => answer),
   clustering: [1, 3, 1, 2, 0, 3, 2, 1, 3, 2],
   kmeans: [1, 2, 2, 0, 1, 3, 0, 2, 1, 2, 0, 1, 3, 0, 2, 3],
   agglomerative: [1, 3, 0, 2, 1, 3, 0, 2, 1, 0, 3, 2, 1, 0, 2],
@@ -92,7 +94,7 @@ export async function demoRequest(path:string, options:RequestInit={}) {
       ended:p.ended,answered:Object.keys(p.answers).length,score:videoQuestions.filter((q,i)=>p.answers[i]===q.answer).length});
     return reply({saved:true});
   }
-  const match=path.match(/^\/api\/assessment\/(clustering|kmeans|agglomerative)\/(pre|post)$/);
+  const match=path.match(/^\/api\/assessment\/(clustering|kmeans|agglomerative|decision-tree)\/(pre|post)$/);
   if(match){
     const key='quiz:'+id+path;
     if(options.method==='POST'&&!read(key)){

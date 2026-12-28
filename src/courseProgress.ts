@@ -1,7 +1,10 @@
-import { agglomerativePath, agglomerativeSections, agglomerativeTopic, kmeansPath, kmeansSections, kmeansTopic, lessonTopics, units, url } from './model';
+import { agglomerativePath, agglomerativeSections, agglomerativeTopic, decisionTreePath, decisionTreeSections, decisionTreeTopic, kmeansPath, kmeansSections, kmeansTopic, lessonTopics, units, url } from './model';
 import type { ChapterRoute } from './model';
 
 export const courseChapters = units.map((_, index) => lessonTopics(index).flatMap(topic => {
+  if (topic.number === decisionTreeTopic) {
+    return decisionTreeSections.map(section => ({ path: decisionTreePath(section.id), title: `Decision Tree · ${section.title}` }));
+  }
   if (topic.number === kmeansTopic) {
     return kmeansSections.map(section => ({ path: kmeansPath(section.id), title: `K-Means · ${section.title}` }));
   }
@@ -18,6 +21,7 @@ export function isCoursePath(path: string) {
 }
 
 export function coursePath(route: ChapterRoute) {
+  if (route.decisionTreeSection) return decisionTreePath(route.decisionTreeSection);
   if (route.kmeansSection) return kmeansPath(route.kmeansSection);
   if (route.agglomerativeSection) return agglomerativePath(route.agglomerativeSection);
   return url('lessons', route.unit, route.topic);
