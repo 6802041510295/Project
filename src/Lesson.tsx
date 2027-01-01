@@ -19,6 +19,7 @@ import { Applications, Meaning, Workflow } from './classification/Basics';
 import { Evaluation, EvaluationDemo, EvaluationPractice, evaluationDemoPath, evaluationPracticePath } from './classification/Evaluation';
 import { coursePath, unitProgress } from './courseProgress';
 import { useCourseHistory, useLearningSession } from './account/LearningSession';
+import './classification/classification.css';
 
 export function LessonHeader({ index }: { index: number }) {
   const unit = units[index];
@@ -59,10 +60,17 @@ export function LessonSection({ topic, previous, next, index, activity }: { topi
   const evaluationDemo = topic.number === '3.5' && activity === 'lab';
   const evaluationPractice = topic.number === '3.5' && activity === 'quiz';
   const evaluationActivities = evaluationDemo || evaluationPractice;
-  return <section id="chapter-topic" className="panel lesson-section" aria-labelledby="topic-title">
+  const isClassification = index === classificationUnit;
+  const evaluationReadingPath = url('lessons', index, '3.5');
+  return <section id="chapter-topic" className={`panel lesson-section${isClassification ? ' classification-lesson' : ''}`} aria-labelledby="topic-title">
     <div className="topic-heading"><span className="topic-index">{topic.number}</span><h2 id="topic-title">{evaluationDemo ? 'สาธิตการประเมินแบบจำลอง' : evaluationPractice ? 'แบบฝึกหัดการประเมินแบบจำลอง' : topic.title}</h2></div>
+    {topic.number === '3.5' && <nav className="classification-evaluation-nav" aria-label="การประเมินแบบจำลอง">
+      <Link to={evaluationReadingPath} aria-current={!evaluationActivities ? 'page' : undefined}>เนื้อหา</Link>
+      <Link to={evaluationDemoPath} aria-current={evaluationDemo ? 'page' : undefined}>สาธิต</Link>
+      <Link to={evaluationPracticePath} aria-current={evaluationPractice ? 'page' : undefined}>แบบฝึกหัด</Link>
+    </nav>}
     {classificationContent ? <div className="dt-reading">{evaluationDemo ? <EvaluationDemo/> : evaluationPractice ? <EvaluationPractice/> : classificationContent}</div>
-      : topic.number === '3.4' ? <div className="dt-reading-grid">
+      : topic.number === '3.4' ? <div className="dt-reading-grid classification-algorithms">
       <article className="dt-box"><h3>3.4.1 Decision Tree</h3><p>แยกข้อมูลด้วย Entropy และ Information Gain แล้วทดลองสร้างต้นไม้</p>
         <div><Link className="button primary" to={decisionTreePath()}>เรียน Decision Tree</Link></div></article>
       <article className="dt-box"><h3>3.4.2 Naïve Bayes</h3><p>นับ Prior และ Likelihood แล้วคูณคะแนนเพื่อทำนายคลาส</p>
@@ -77,11 +85,13 @@ export function LessonSection({ topic, previous, next, index, activity }: { topi
     </div>}
     <nav className="topic-navigation" aria-label="เปลี่ยนหัวข้อ">
       {evaluationActivities ? <Link className="button secondary" to={evaluationPractice ? evaluationDemoPath : url('lessons', index, topic.number)}>{evaluationPractice ? 'กลับไปดูสาธิต' : 'กลับไปอ่านเนื้อหา'}</Link>
-        : previous ? <Link className="button secondary" to={url('lessons', index, previous.number)}>หัวข้อก่อนหน้า</Link> : <button type="button" className="button secondary" disabled>หัวข้อก่อนหน้า</button>}
+        : previous ? <Link className="button secondary" to={url('lessons', index, previous.number)}>{isClassification ? `ก่อนหน้า · ${previous.title}` : 'หัวข้อก่อนหน้า'}</Link>
+        : isClassification ? <Link className="button secondary" to="/quiz/pre/3/classification">แบบทดสอบก่อนเรียน</Link>
+        : <button type="button" className="button secondary" disabled>หัวข้อก่อนหน้า</button>}
       {evaluationDemo ? <Link className="button primary" to={evaluationPracticePath}>ไปทำแบบฝึกหัด</Link>
         : evaluationPractice ? <Link className="button primary" to="/quiz/post/3/classification">แบบทดสอบหลังเรียนหน่วยที่ 3</Link>
-        : next ? <Link className="button primary" to={url('lessons', index, next.number)}>หัวข้อถัดไป</Link>
-        : index === classificationUnit ? <Link className="button secondary" to={evaluationPracticePath}>ไปทำแบบฝึกหัด</Link>
+        : next ? <Link className="button primary" to={url('lessons', index, next.number)}>{isClassification ? `ถัดไป · ${next.title}` : 'หัวข้อถัดไป'}</Link>
+        : isClassification ? <Link className="button primary" to={evaluationDemoPath}>เปิดหน้าสาธิต</Link>
         : <button type="button" className="button primary" disabled>หัวข้อถัดไป</button>}
     </nav>
   </section>;
@@ -107,10 +117,10 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
   if (redirectToQuiz) {
     return <Navigate replace to={route.quizMode === 'post' ? '/quiz/post' : '/quiz/pre'}/>;
   }
-  const topics = lessonTopics(unit);
+  const isClassification = unit === classificationUnit;
+  const topics = isClassification ? units[unit].topics : lessonTopics(unit);
   const position = topics.findIndex(item => item.number === topic);
   const changeQuiz = (mode: QuizMode) => navigate(url('lessons', unit, topic, 'quiz', mode), { replace: true });
-  const isClassification = unit === classificationUnit;
   const separateTopics = unit === clusteringUnit || isClassification;
   return <div className="lesson-page page-flow">
     <nav aria-label="ตำแหน่งปัจจุบัน" className="breadcrumb">
@@ -132,7 +142,7 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
       {!separateTopics && <InteractiveLabPlaceholder clustering={false}/>}
       {!isClassification && (!separateTopics || route.activity === 'video') && <VideoPlaceholder/>}
       {!isClassification && (!separateTopics || route.activity === 'quiz') && <QuizPlaceholder mode="practice" onModeChange={changeQuiz}/>}
-      <LessonNavigation index={unit}/>
+      {!isClassification && <LessonNavigation index={unit}/>}
     </>}
   </div>;
 }

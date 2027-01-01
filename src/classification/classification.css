@@ -1,0 +1,36 @@
+.classification-lesson { container-type: inline-size; }
+.classification-lesson .dt-reading { gap: clamp(12px, 1.8vw, 20px); }
+.classification-lesson :is(p, h3, h4) { margin: 0; }
+.classification-lesson p { line-height: 1.7; }
+.classification-lesson .topic-heading { padding-bottom: 14px; border-bottom: 1px solid #eae3f5; }
+.classification-lesson .topic-navigation { margin-top: clamp(16px, 2.4vw, 28px); }
+.classification-glossary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.classification-case h3 { display: flex; align-items: center; gap: 9px; }
+.classification-case h3 svg { color: #6741a9; flex: none; }
+.classification-case dl { display: grid; gap: 5px; margin: 0; }
+.classification-case dl div { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); gap: 8px; }
+.classification-case dt { color: #57467b; font-weight: 600; }
+.classification-case dd { margin: 0; }
+.classification-case > p { padding-top: 8px; border-top: 1px solid #e9dff5; color: #4e3e70; }
+.classification-workflow li { padding-block: 14px; }
+.classification-workflow h3 { margin-bottom: 5px; }
+.classification-evaluation-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 5px; margin-bottom: 16px; border-radius: 12px; background: #f2edf9; }
+.classification-evaluation-nav a { display: grid; place-items: center; flex: 1 1 auto; min-height: 42px; padding: 6px 12px; border-radius: 8px; font-weight: 600; text-align: center; text-decoration: none; color: #4d337a; }
+.classification-evaluation-nav a:hover { background: #fff; }
+.classification-evaluation-nav a[aria-current] { background: #5b36a0; color: #fff; }
+.classification-metric > div { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.classification-metric > div strong { color: #5934a0; font-size: 1.3rem; }
+.classification-equation { padding: 7px 9px; border-radius: 7px; background: #eee6fa; color: #392463; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.classification-active-cell { display: inline-block; padding: 4px 7px; border-radius: 6px; background: #eae0fa; color: #492484; font-weight: 700; }
+.classification-active-cell small { font-weight: inherit; }
+.classification-lesson .dt-stepper button[aria-pressed="true"] { background: #6238a5; color: #fff; }
+.classification-folds { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(85px, 1fr)); gap: 6px; margin: 0; padding: 0; }
+.classification-folds li { display: grid; gap: 3px; text-align: center; padding: 9px 4px; border-radius: 8px; background: #eeeafa; color: #4c3e70; }
+.classification-folds li[data-test-fold="true"] { background: #5b36a0; color: #fff; }
+.classification-practice-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+.classification-practice-fields input[aria-invalid="true"] { border-color: #b64451; background: #fff4f4; }
+.classification-algorithms .dt-box { align-content: start; grid-template-rows: auto 1fr auto; gap: 12px; }
+@container (min-width: 850px) {
+  .classification-workflow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .classification-workflow li { padding: 45px 14px 14px; }
+}

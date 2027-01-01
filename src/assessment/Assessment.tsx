@@ -57,7 +57,7 @@ export function Assessment({ path }: { path: string }) {
     </header>
     {!mode && <p className="assessment-intro">เลือกแบบทดสอบก่อนเรียนหรือหลังเรียนเพื่อเริ่มประเมินความรู้</p>}
     <nav className="quiz-switch assessment-switch" aria-label="ประเภทแบบทดสอบ">
-      {modes.map(item => <Link key={item.id} to={`/quiz/${item.id}`} aria-current={mode?.id === item.id ? 'page' : undefined}>
+      {modes.map(item => <Link key={item.id} to={['', 'quiz', item.id, unit, topic].filter(part => part !== undefined).join('/')} aria-current={mode?.id === item.id ? 'page' : undefined}>
         <b>{item.title}</b><small>{item.english}</small>
       </Link>)}
     </nav>
@@ -184,6 +184,11 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
   const isBayes = topic.api === 'naive-bayes';
   const isNeural = topic.api === 'neural-network';
   const isClassification = topic.api === 'classification';
+  const nextClassification = isDecisionTree ? { path: bayesPath(), title: 'Naïve Bayes' }
+    : isBayes ? { path: knnPath(), title: 'K-NN' }
+    : isKnn ? { path: neuralPath(), title: 'Neural Network' }
+    : isNeural ? { path: url('lessons', classificationUnit, '3.5'), title: 'Model Evaluation' }
+    : undefined;
   const defaultLesson = isClassification ? url('lessons', classificationUnit) : isDecisionTree ? decisionTreePath() : isKnn ? knnPath() : isBayes ? bayesPath() : isNeural ? neuralPath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
   const reviewTarget = isClassification ? url('lessons', classificationUnit, '3.5', 'quiz', 'practice') : isDecisionTree ? decisionTreePath('practice') : isKnn ? knnPath('practice') : isBayes ? bayesPath('practice') : isNeural ? neuralPath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
     : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
@@ -238,7 +243,7 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
   }
 
   return <>
-    <Link className="assessment-back" to={`/quiz/${mode}`}>กลับไปเลือกหัวข้อ</Link>
+    <Link className="assessment-back" to={`/quiz/${mode}/${topic.unit}`}>กลับไปเลือกหัวข้อ</Link>
     <h2>{topic.title}</h2>
     {loadFailed ? <div role="alert">
       <p>โหลดสถานะแบบทดสอบไม่ได้</p>
@@ -250,10 +255,11 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
         {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isClassification ? 'กลับไปฝึกประเมินแบบจำลอง' : isDecisionTree || isKnn || isBayes || isNeural ? `กลับไปฝึก ${topic.title}` : 'ไปดูวิดีโอ'}</Link>}
         {mode === 'pre' && <Link className="button primary" replace to={target}>เริ่มเรียน {topic.title}</Link>}
       </div>
+      {mode === 'post' && nextClassification && <div><Link className="button secondary" to={nextClassification.path}>เรียนต่อ · {nextClassification.title} <ChevronRight size={17} aria-hidden="true"/></Link></div>}
       {mode==='post' && <Review topic={topic} result={result}/>}
       </> : <>
         {mode==='post' && <p className="assessment-intro">ใช้ข้อสอบชุดเดียวกับก่อนเรียน ส่งคำตอบแล้วดูเฉลยรายข้อได้</p>}
-        {mode === 'pre' && <p className="assessment-intro">ตอบให้ครบ {total} ข้อแล้วกดส่งคำตอบเพื่อเริ่มเรียน ทำครั้งเดียว ไม่มีคะแนนขั้นต่ำ</p>}
+        {mode === 'pre' && <p className="assessment-intro">ตอบให้ครบ {total} ข้อแล้วกดส่งคำตอบ ทำครั้งเดียว ไม่มีคะแนนขั้นต่ำ</p>}
         <div className="quiz-progress">
           <span>{title}</span><b>ตอบแล้ว {count} / {total} ข้อ</b>
           <progress className="progress-bar" aria-label="จำนวนข้อที่ตอบแล้ว" value={count} max={total}/>

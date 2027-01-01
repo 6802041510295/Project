@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { DataTable } from '../decisionTree/Visuals';
 import { classificationUnit, url } from '../model';
 import { baseballCounts, baseballDays, countsForClass, outcome, outcomes, practiceMatrix, scores } from './math';
@@ -21,24 +20,32 @@ export function Evaluation() {
       ['ทายว่าสแปม', 'TP 8 · จับสแปมได้', 'FP 2 · กักอีเมลปกติผิด'],
       ['ทายว่าปกติ', 'FN 2 · ปล่อยสแปมหลุด', 'TN 18 · ปล่อยอีเมลปกติถูก'],
     ]}/>
-    <p>หลายคลาสใช้หนึ่งแถวและหนึ่งคอลัมน์ต่อคลาส ถ้าอยากวัดคลาสเดียว ให้คลาสนั้นเป็นบวกและรวมคลาสที่เหลือเป็นลบ</p>
-    <DataTable caption="แทนสูตรจากโจทย์เบสบอล 10 วัน · จัดการแข่งขันคือคลาสบวก" headers={['ตัวชี้วัด', 'อ่านว่า', 'สูตรและตัวอย่าง']} rows={terms.map((term, i) => [
-      term, meanings[i], <>{formulas[i]}<br/><strong>{calculations[i]} = {percent(values[i])}</strong></>,
-    ])}/>
-    <p className="dt-note">Precision 75% คือทายว่าจัด 4 วันแล้วถูก 3 วัน ส่วน Recall 50% คือจาก 6 วันที่จัดจริง ตรวจพบ 3 วัน ถ้าตัวหารเป็นศูนย์ให้ระบุว่าคำนวณไม่ได้ โดยเฉพาะงานที่บางคลาสพบไม่บ่อย ควรดูคะแนนรายคลาสประกอบ Accuracy ซึ่งนับแนวทแยงหารด้วยจำนวนข้อมูลทั้งหมด</p>
+    <p>ถ้ามีหลายคลาส ให้ใช้หนึ่งแถวและหนึ่งคอลัมน์ต่อคลาส เวลาวัดคลาสใดให้ถือคลาสนั้นเป็นบวก ส่วนที่เหลือเป็นลบ</p>
+    <section className="dt-reading" aria-labelledby="classification-metrics">
+      <h3 id="classification-metrics">แทนสูตรจากโจทย์เบสบอล 10 วัน</h3>
+      <p>กำหนดให้ “จัดการแข่งขัน” เป็นคลาสบวก โจทย์นี้นับได้ TP 3 · TN 3 · FP 1 · FN 3</p>
+      <div className="dt-reading-grid">{terms.map((term, i) => <article className="dt-box classification-metric" key={term}>
+        <div><h4>{term}</h4><strong>{percent(values[i])}</strong></div>
+        <p>{meanings[i]}</p>
+        <p className="classification-equation">{formulas[i]}<br/>{calculations[i]} = {percent(values[i])}</p>
+      </article>)}</div>
+    </section>
+    <p className="dt-note"><strong>อย่าสลับตัวหาร</strong> Precision ดู 4 วันที่ทายว่าจัด ส่วน Recall ดู 6 วันที่จัดจริง ทั้งสองค่านับวันที่ตรวจพบจริง 3 วันเท่ากัน</p>
+    <p>ถ้าตัวหารเป็นศูนย์ ให้ระบุว่าคำนวณไม่ได้ เมื่อบางคลาสพบไม่บ่อย ควรดูผลรายคลาสประกอบ Accuracy รวม ซึ่งคิดจากแนวทแยงหารด้วยข้อมูลทั้งหมด</p>
     <DataTable caption="วิธีแบ่งข้อมูลเพื่อประเมิน" headers={['วิธี', 'ทำอย่างไร', 'อ่านผลอย่างไร']} rows={[
       ['Self Consistency Test', 'ใช้ชุดเดียวกันฝึกและทดสอบ', 'ดูผลเบื้องต้นบนชุดฝึก คะแนนอาจสูงกว่าบนข้อมูลใหม่'],
       ['Split Test', 'แยกชุดฝึกและชุดทดสอบ เช่น 70:30', 'ทำได้เร็ว ผลขึ้นกับข้อมูลที่ถูกเลือกไปแต่ละชุด'],
       ['Cross-validation', 'แบ่งหลายส่วนขนาดใกล้กันแล้วสลับส่วนทดสอบ', 'สรุปคะแนนจากทุกรอบ แต่ละส่วนเป็นชุดทดสอบหนึ่งครั้ง'],
     ]}/>
-    <div><Link className="button primary" to={evaluationDemoPath}>เปิดหน้าสาธิต</Link></div>
   </>;
 }
 
 const reviewClasses = ['บวก', 'กลาง', 'ลบ'];
 const reviewMatrix = [[5, 1, 0], [1, 3, 1], [0, 1, 4]];
+const demonstrations = ['นับผลเบสบอล', 'เลือกคลาสบวก', 'สลับชุดทดสอบ'];
 
 export function EvaluationDemo() {
+  const [demo, setDemo] = useState(0);
   const [dayIndex, setDay] = useState(0);
   const [positive, setPositive] = useState(0);
   const [fold, setFold] = useState(0);
@@ -46,28 +53,35 @@ export function EvaluationDemo() {
   const day = baseballDays[dayIndex];
   const total = (cell: typeof outcomes[number]) => counted.filter(record => outcome(record.actual, record.predicted) === cell).length;
   const review = countsForClass(reviewMatrix, positive);
+  const reviewScores = scores(review);
+  const currentOutcome = outcome(day.actual, day.predicted);
+  const cell = (code: typeof outcomes[number]) => <span className={code === currentOutcome ? 'classification-active-cell' : undefined}>{total(code)} ({code}){code === currentOutcome && <small> · ล่าสุด</small>}</span>;
   return <>
-    <article className="dt-box"><h3>นับผลแข่งเบสบอลทีละวัน</h3><p>ดูผลจริงกับผลทำนาย แล้วดูว่าตารางเพิ่มในช่องไหน</p>
-      <p className="dt-step-result" role="status">วันที่ {day.day} · ผลจริง {day.actual ? 'จัด' : 'ไม่จัด'} · ทำนาย {day.predicted ? 'จัด' : 'ไม่จัด'} · นับเพิ่มในช่อง {outcome(day.actual, day.predicted)}</p>
+    <div className="dt-stepper" role="group" aria-label="เลือกตัวอย่างสาธิต">{demonstrations.map((label, i) =>
+      <button type="button" key={label} aria-pressed={demo === i} onClick={() => setDemo(i)}>{label}</button>)}</div>
+    {demo === 0 && <article className="dt-box"><h3>นับผลแข่งเบสบอลทีละวัน</h3><p>ดูผลจริงกับผลทำนาย แล้วดูว่าตารางเพิ่มในช่องไหน</p>
+      <p className="dt-step-result" role="status">วันที่ {day.day} · ผลจริง {day.actual ? 'จัด' : 'ไม่จัด'} · ทำนาย {day.predicted ? 'จัด' : 'ไม่จัด'} · นับเพิ่มในช่อง {currentOutcome}</p>
       <DataTable caption={`นับแล้ว ${counted.length} จาก 10 วัน`} headers={['ผลทำนาย / ผลจริง', 'จัด', 'ไม่จัด']} rows={[
-        ['ทายว่าจัด', `${total('TP')} (TP)`, `${total('FP')} (FP)`], ['ทายว่าไม่จัด', `${total('FN')} (FN)`, `${total('TN')} (TN)`],
+        ['ทายว่าจัด', cell('TP'), cell('FP')], ['ทายว่าไม่จัด', cell('FN'), cell('TN')],
       ]}/>
       <div className="dt-stepper" role="group" aria-label="สลับวันแข่งขัน">
         <button type="button" disabled={dayIndex === 0} onClick={() => setDay(dayIndex - 1)}>วันก่อนหน้า</button>
         <button type="button" disabled={dayIndex === baseballDays.length - 1} onClick={() => setDay(dayIndex + 1)}>วันถัดไป</button>
+        <button type="button" disabled={dayIndex === baseballDays.length - 1} onClick={() => setDay(baseballDays.length - 1)}>ดูผลครบ 10 วัน</button>
       </div>
-    </article>
-    <article className="dt-box"><h3>ลองเปลี่ยนคลาสบวกในงานหลายคลาส</h3>
+    </article>}
+    {demo === 1 && <article className="dt-box"><h3>ลองเปลี่ยนคลาสบวกในงานหลายคลาส</h3>
       <DataTable caption="ตัวอย่างผลจำแนกรีวิว 16 รายการ" headers={['ผลทำนาย / ผลจริง', ...reviewClasses]} rows={reviewMatrix.map((values, i) => [`ทายว่า${reviewClasses[i]}`, ...values])}/>
       <div className="dt-stepper" role="group" aria-label="เลือกคลาสบวก">{reviewClasses.map((label, i) => <button type="button" key={label} aria-pressed={positive === i} aria-current={positive === i ? 'true' : undefined} onClick={() => setPositive(i)}>ให้ “{label}” เป็นคลาสบวก</button>)}</div>
-      <p className="dt-step-result" role="status">คลาส {reviewClasses[positive]} · TP {review.TP} · FP {review.FP} · FN {review.FN} · TN {review.TN} · Precision {percent(scores(review).precision)} · Recall {percent(scores(review).recall)}</p>
+      <p className="dt-step-result" role="status">คลาส {reviewClasses[positive]} · TP {review.TP} · FP {review.FP} · FN {review.FN} · TN {review.TN} · Precision {percent(reviewScores.precision)} · Recall {percent(reviewScores.recall)}</p>
       <p>Accuracy รวม = (5 + 3 + 4) ÷ 16 = 75%</p>
-    </article>
-    <article className="dt-box"><h3>สลับชุดทดสอบแบบ 5-fold</h3><p>กดเลือกรอบเพื่อดูว่าจาก 5 ส่วน ส่วนไหนไว้ทดสอบ ส่วนที่เหลือใช้ฝึก</p>
+    </article>}
+    {demo === 2 && <article className="dt-box"><h3>สลับชุดทดสอบแบบ 5-fold</h3><p>กดเลือกรอบเพื่อดูว่าจาก 5 ส่วน ส่วนไหนไว้ทดสอบ ส่วนที่เหลือใช้ฝึก</p>
       <div className="dt-stepper" role="group" aria-label="รอบตรวจสอบไขว้">{[0, 1, 2, 3, 4].map(i => <button type="button" key={i} aria-current={i === fold ? 'step' : undefined} onClick={() => setFold(i)}>รอบ {i + 1}</button>)}</div>
-      <DataTable caption={`รอบ ${fold + 1} · ทดสอบด้วยส่วนที่ ${fold + 1}`} headers={['รอบ', 'ส่วนที่ 1', 'ส่วนที่ 2', 'ส่วนที่ 3', 'ส่วนที่ 4', 'ส่วนที่ 5']} rows={[[fold + 1, ...[0, 1, 2, 3, 4].map(i => i === fold ? <strong>ทดสอบ</strong> : 'ฝึก')]]}/>
+      <p role="status">รอบ {fold + 1} · ใช้ส่วนที่ {fold + 1} ทดสอบ</p>
+      <ol className="classification-folds">{[0, 1, 2, 3, 4].map(i => <li key={i} data-test-fold={i === fold}><span>ส่วนที่ {i + 1}</span><strong>{i === fold ? 'ทดสอบ' : 'ฝึก'}</strong></li>)}</ol>
       <p>เมื่อครบ 5 รอบ แต่ละส่วนถูกใช้ทดสอบหนึ่งครั้ง นำคะแนนทั้งห้ารอบมาสรุป เช่น หาค่าเฉลี่ย</p>
-    </article>
+    </article>}
   </>;
 }
 
@@ -87,7 +101,7 @@ export function EvaluationPractice() {
       <p>{stage === 0 ? 'ใส่จำนวนชิ้นของแต่ละช่อง แถวคือผลทำนาย คอลัมน์คือผลตรวจจริง' : 'ใส่เป็นเปอร์เซ็นต์โดยไม่ต้องพิมพ์เครื่องหมาย % ปัดเป็นทศนิยม 2 ตำแหน่งตอนจบ'}</p>
       {stage === 1 && <DataTable caption="สูตรคำนวณ" headers={['ตัวชี้วัด', 'สูตร']} rows={terms.map((term, i) => [term, formulas[i]])}/>}
       <form className="dt-reading" onSubmit={event => { event.preventDefault(); setChecked(true); }}>
-        <div className="dt-formula-inputs">{fields.map((field, i) => <label key={field}>{field}{stage === 1 ? ' (%)' : ''}
+        <div className="dt-formula-inputs classification-practice-fields">{fields.map((field, i) => <label key={field}>{field}{stage === 1 ? ' (%)' : ''}
           <input type="number" step={stage === 1 ? 'any' : 1} min="0" max={stage === 1 ? 100 : 40} value={answers[field] ?? ''} required
             aria-invalid={checked && !matches[i]} onChange={event => { setAnswers({ ...answers, [field]: event.target.value }); setChecked(false); }}/>
         </label>)}</div>

@@ -2,6 +2,11 @@ import { agglomerativePath, agglomerativeSections, agglomerativeTopic, bayesPath
 import type { ChapterRoute } from './model';
 
 export const courseChapters = units.map((_, index) => lessonTopics(index).flatMap(topic => {
+  if (topic.number === '3.5') return [
+    { path: url('lessons', index, topic.number), title: topic.title },
+    { path: url('lessons', index, topic.number, 'lab'), title: 'Model Evaluation · สาธิต' },
+    { path: url('lessons', index, topic.number, 'quiz', 'practice'), title: 'Model Evaluation · แบบฝึกหัด' },
+  ];
   if (topic.number === decisionTreeTopic) {
     return decisionTreeSections.map(section => ({ path: decisionTreePath(section.id), title: `Decision Tree · ${section.title}` }));
   }
@@ -30,6 +35,9 @@ export function coursePath(route: ChapterRoute) {
   if (route.neuralSection) return neuralPath(route.neuralSection);
   if (route.kmeansSection) return kmeansPath(route.kmeansSection);
   if (route.agglomerativeSection) return agglomerativePath(route.agglomerativeSection);
+  if (route.topic === '3.5' && (route.activity === 'lab' || route.quizMode === 'practice')) {
+    return url('lessons', route.unit, route.topic, route.activity, route.quizMode);
+  }
   return url('lessons', route.unit, route.topic);
 }
 

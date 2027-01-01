@@ -35,7 +35,10 @@ const {buildTree, decisionRules, decimal, matchesRule, purchases, purchaseTree, 
 const {coursePath, isCoursePath}=await import('./src/courseProgress.ts')
 const {baseballCounts, countsForClass, practiceMatrix, scores}=await import('./src/classification/math.ts')
 assert.equal(routeFromPath('/lessons/3').topic,'3.1')
-assert.equal(coursePath(routeFromPath('/lessons/3/3.5/quiz/practice')),'/lessons/3/3.5')
+for(const path of ['/lessons/3/3.5','/lessons/3/3.5/lab','/lessons/3/3.5/quiz/practice']) {
+  assert.equal(coursePath(routeFromPath(path)),path)
+  assert(isCoursePath(path))
+}
 assert.deepEqual(baseballCounts,{TP:3,FP:1,FN:3,TN:3})
 assert.deepEqual(scores(baseballCounts),{accuracy:.6,precision:.75,recall:.5,f1:.6})
 assert.deepEqual(countsForClass(practiceMatrix,0),{TP:7,FP:4,FN:2,TN:27})
