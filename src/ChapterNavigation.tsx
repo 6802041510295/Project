@@ -12,8 +12,8 @@ const activityLinks = [
 ] satisfies Array<{ id: ActivityId; name: string; icon: typeof BookOpen }>;
 
 export function TableOfContents({ route, reading, onNavigate }: { route: ChapterRoute; reading: ReadingSection; onNavigate: () => void }) {
-  const test = pretest(route);
-  const after = posttest(route);
+  const test = pretest(route) ?? (route.unit === classificationUnit ? { path: '/quiz/pre/3/classification' } : undefined);
+  const after = posttest(route) ?? (route.unit === classificationUnit ? { path: '/quiz/post/3/classification' } : undefined);
   const afterLink = after && <Link className="toc-topic pretest-link" to={after.path} onClick={onNavigate}>
     <ClipboardList size={18} aria-hidden="true"/> แบบทดสอบหลังเรียน
   </Link>;
@@ -22,7 +22,7 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
   </Link>;
   if (route.decisionTreeSection) {
     return <nav id="unit-nav" className="toc km-side-toc" aria-label="สารบัญ Decision Tree">
-      <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit, '3.4')} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
+      <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit)} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
       {before}
       <ol className="toc-topics">{decisionTreeSections.map(({ id, title }, i) => <li key={id}>
         <Link className="toc-topic" aria-current={route.decisionTreeSection === id ? 'page' : undefined} to={decisionTreePath(id)} onClick={onNavigate}>
@@ -38,7 +38,7 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
     const current = route.neuralSection ?? route.bayesSection ?? route.knnSection;
     const chapter = route.neuralSection ? 'Neural Network' : route.bayesSection ? 'Naïve Bayes' : 'K-NN';
     return <nav id="unit-nav" className="toc km-side-toc" aria-label={`สารบัญ ${chapter}`}>
-      <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit, '3.4')} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
+      <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit)} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
       {before}
       <ol className="toc-topics">{entries.map(({ id, title, path }, i) => <li key={id}>
         <Link className="toc-topic" aria-current={current === id ? 'page' : undefined} to={path} onClick={onNavigate}>
@@ -89,7 +89,7 @@ function TopicGroup({ topic, route, reading, onNavigate }: { topic: Topic; route
   const childId = `toc-${topic.number.replaceAll('.', '-')}`;
   const link = (item: Topic) => <Link
     className="toc-topic" to={url('lessons', route.unit, item.number)}
-    aria-current={reading === 'topic' && item.number === route.topic ? 'location' : undefined} onClick={onNavigate}>
+    aria-current={(reading === 'topic' || item.number === '3.5') && item.number === route.topic ? 'location' : undefined} onClick={onNavigate}>
     <span className="toc-number">{item.number}</span><span>{item.title}</span>
   </Link>;
   return <li>

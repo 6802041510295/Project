@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { BookOpen, Image, List } from 'lucide-react';
-import { agglomerativePath, bayesPath, clusteringUnit, decisionTreePath, kmeansPath, knnPath, lessonTopics, neuralPath, units, url } from './model';
+import { agglomerativePath, bayesPath, classificationUnit, clusteringUnit, decisionTreePath, kmeansPath, knnPath, lessonTopics, neuralPath, units, url } from './model';
 import type { ChapterRoute, QuizMode, ReadingSection, Topic } from './model';
 import { Progress, UnitIcon } from './Shell';
 import { ChapterShortcuts } from './ChapterNavigation';
@@ -15,6 +15,8 @@ import { DecisionTreeLesson } from './decisionTree/Lesson';
 import { KnnLesson } from './knn/Lesson';
 import { BayesLesson } from './bayes/Lesson';
 import { NeuralLesson } from './neural/Lesson';
+import { Applications, Meaning, Workflow } from './classification/Basics';
+import { Evaluation, EvaluationDemo, EvaluationPractice, evaluationDemoPath, evaluationPracticePath } from './classification/Evaluation';
 import { coursePath, unitProgress } from './courseProgress';
 import { useCourseHistory, useLearningSession } from './account/LearningSession';
 
@@ -51,10 +53,16 @@ function ClusteringAlgorithms() {
   </div>;
 }
 
-export function LessonSection({ topic, previous, next, index }: { topic: Topic; previous?: Topic; next?: Topic; index: number }) {
+export function LessonSection({ topic, previous, next, index, activity }: { topic: Topic; previous?: Topic; next?: Topic; index: number; activity?: ChapterRoute['activity'] }) {
+  const classificationContent = topic.number === '3.1' ? <Meaning/> : topic.number === '3.2' ? <Applications/>
+    : topic.number === '3.3' ? <Workflow/> : topic.number === '3.5' ? <Evaluation/> : undefined;
+  const evaluationDemo = topic.number === '3.5' && activity === 'lab';
+  const evaluationPractice = topic.number === '3.5' && activity === 'quiz';
+  const evaluationActivities = evaluationDemo || evaluationPractice;
   return <section id="chapter-topic" className="panel lesson-section" aria-labelledby="topic-title">
-    <div className="topic-heading"><span className="topic-index">{topic.number}</span><h2 id="topic-title">{topic.title}</h2></div>
-    {topic.number === '3.4' ? <div className="dt-reading-grid">
+    <div className="topic-heading"><span className="topic-index">{topic.number}</span><h2 id="topic-title">{evaluationDemo ? 'สาธิตการประเมินแบบจำลอง' : evaluationPractice ? 'แบบฝึกหัดการประเมินแบบจำลอง' : topic.title}</h2></div>
+    {classificationContent ? <div className="dt-reading">{evaluationDemo ? <EvaluationDemo/> : evaluationPractice ? <EvaluationPractice/> : classificationContent}</div>
+      : topic.number === '3.4' ? <div className="dt-reading-grid">
       <article className="dt-box"><h3>3.4.1 Decision Tree</h3><p>แยกข้อมูลด้วย Entropy และ Information Gain แล้วทดลองสร้างต้นไม้</p>
         <div><Link className="button primary" to={decisionTreePath()}>เรียน Decision Tree</Link></div></article>
       <article className="dt-box"><h3>3.4.2 Naïve Bayes</h3><p>นับ Prior และ Likelihood แล้วคูณคะแนนเพื่อทำนายคลาส</p>
@@ -68,8 +76,13 @@ export function LessonSection({ topic, previous, next, index }: { topic: Topic; 
       <div className="illustration-placeholder"><Image size={23}/><p>พื้นที่สำหรับภาพประกอบและกราฟ</p></div>
     </div>}
     <nav className="topic-navigation" aria-label="เปลี่ยนหัวข้อ">
-      {previous ? <Link className="button secondary" to={url('lessons', index, previous.number)}>หัวข้อก่อนหน้า</Link> : <button type="button" className="button secondary" disabled>หัวข้อก่อนหน้า</button>}
-      {next ? <Link className="button primary" to={url('lessons', index, next.number)}>หัวข้อถัดไป</Link> : <button type="button" className="button primary" disabled>หัวข้อถัดไป</button>}
+      {evaluationActivities ? <Link className="button secondary" to={evaluationPractice ? evaluationDemoPath : url('lessons', index, topic.number)}>{evaluationPractice ? 'กลับไปดูสาธิต' : 'กลับไปอ่านเนื้อหา'}</Link>
+        : previous ? <Link className="button secondary" to={url('lessons', index, previous.number)}>หัวข้อก่อนหน้า</Link> : <button type="button" className="button secondary" disabled>หัวข้อก่อนหน้า</button>}
+      {evaluationDemo ? <Link className="button primary" to={evaluationPracticePath}>ไปทำแบบฝึกหัด</Link>
+        : evaluationPractice ? <Link className="button primary" to="/quiz/post/3/classification">แบบทดสอบหลังเรียนหน่วยที่ 3</Link>
+        : next ? <Link className="button primary" to={url('lessons', index, next.number)}>หัวข้อถัดไป</Link>
+        : index === classificationUnit ? <Link className="button secondary" to={evaluationPracticePath}>ไปทำแบบฝึกหัด</Link>
+        : <button type="button" className="button primary" disabled>หัวข้อถัดไป</button>}
     </nav>
   </section>;
 }
@@ -97,7 +110,8 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
   const topics = lessonTopics(unit);
   const position = topics.findIndex(item => item.number === topic);
   const changeQuiz = (mode: QuizMode) => navigate(url('lessons', unit, topic, 'quiz', mode), { replace: true });
-  const separateTopics = unit === clusteringUnit || topic === '3.4';
+  const isClassification = unit === classificationUnit;
+  const separateTopics = unit === clusteringUnit || isClassification;
   return <div className="lesson-page page-flow">
     <nav aria-label="ตำแหน่งปัจจุบัน" className="breadcrumb">
       <Link to={url('home')}>Home</Link><span aria-hidden="true">/</span>
@@ -113,11 +127,11 @@ export function Lesson({ route, reading }: { route: ChapterRoute; reading: Readi
       : route.neuralSection ? <NeuralLesson section={route.neuralSection}/>
       : route.kmeansSection ? <KMeansLesson section={route.kmeansSection}/> : route.agglomerativeSection ? <AgglomerativeChapter section={route.agglomerativeSection}/> : <>
       <LessonHeader index={unit}/>
-      {topic !== '3.4' && <ChapterShortcuts route={route} reading={reading}/>}
-      {(!separateTopics || !route.activity) && <LessonSection topic={topics[position]} previous={topics[position - 1]} next={topics[position + 1]} index={unit}/>}
+      {!isClassification && <ChapterShortcuts route={route} reading={reading}/>}
+      {(unit !== clusteringUnit || !route.activity) && <LessonSection key={`${topic}:${route.activity ?? ''}`} topic={topics[position]} previous={topics[position - 1]} next={topics[position + 1]} index={unit} activity={route.activity}/>}
       {!separateTopics && <InteractiveLabPlaceholder clustering={false}/>}
-      {(!separateTopics || route.activity === 'video') && <VideoPlaceholder/>}
-      {(!separateTopics || route.activity === 'quiz') && <QuizPlaceholder mode="practice" onModeChange={changeQuiz}/>}
+      {!isClassification && (!separateTopics || route.activity === 'video') && <VideoPlaceholder/>}
+      {!isClassification && (!separateTopics || route.activity === 'quiz') && <QuizPlaceholder mode="practice" onModeChange={changeQuiz}/>}
       <LessonNavigation index={unit}/>
     </>}
   </div>;

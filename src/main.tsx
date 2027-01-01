@@ -10,7 +10,7 @@ import { LearningSaveNotice, LearningSession, useLearningSession } from './accou
 import { accountPath, signInReturnPath } from './account/lessonAccess';
 import { LoginFrame, PasswordSignIn } from './account/PasswordSignIn';
 import { Assessment } from './assessment/Assessment';
-import { activityIds, clusteringUnit, routeFromPath } from './model';
+import { activityIds, classificationUnit, clusteringUnit, routeFromPath } from './model';
 import type { ReadingSection } from './model';
 import '@fontsource/prompt/latin-400.css';
 import '@fontsource/prompt/latin-500.css';
@@ -32,7 +32,7 @@ function App() {
   const before = usePretest(test?.api, learner);
   const canReadLesson = before.status === 'done' && session.status === 'ready' && Boolean(session.viewer);
   const openLesson = route.unit !== undefined && canReadLesson;
-  const isClassificationChapter = route.unit !== undefined && Boolean(route.decisionTreeSection || route.knnSection || route.bayesSection || route.neuralSection);
+  const isClassificationChapter = route.unit === classificationUnit;
   const [lessonModule, setLessonModule] = useState<typeof import('./Lesson')>();
   const [lessonFailed, setLessonFailed] = useState(false);
   const [reading, setReading] = useState<ReadingSection>('topic');

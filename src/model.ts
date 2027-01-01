@@ -157,7 +157,7 @@ export function routeFromPath(path: string): Route {
   const activity = activityIds.find(item => item === sectionPath);
   const isAgglomerative = index === clusteringUnit && rawTopic === agglomerativeTopic;
   const chosen = index === clusteringUnit && activity === 'lab' && !isAgglomerative
-    ? kmeansTopic : rawTopic || (index === classificationUnit ? '3.4' : undefined);
+    ? kmeansTopic : rawTopic;
   const topic = topics.find(item => item.number === chosen) ?? topics[0];
   const requestedSection = sectionPath === 'example' ? 'lab' : sectionPath;
   const kmeansSection = topic.number === kmeansTopic

@@ -6,12 +6,14 @@ import { decisionTreeQuestions } from './assessment/decisionTreeQuestions';
 import { knnQuestions } from './assessment/knnQuestions';
 import { bayesQuestions } from './assessment/bayesQuestions';
 import { neuralQuestions } from './assessment/neuralQuestions';
+import { classificationQuestions } from './assessment/classificationQuestions';
 
 const ns = 'dm-demo-v1:';
 const current = ns+'active';
 const reply = (data:unknown, status=200) => Response.json(data,{status});
 const fail = (error:string) => reply({error},400);
 const keys: Record<string,number[]> = {
+  classification: classificationQuestions.map(([, , answer]) => answer),
   'decision-tree': decisionTreeQuestions.map(([, , answer]) => answer),
   knn: knnQuestions.map(([, , answer]) => answer),
   'naive-bayes': bayesQuestions.map(([, , answer]) => answer),
@@ -100,7 +102,7 @@ export async function demoRequest(path:string, options:RequestInit={}) {
       ended:p.ended,answered:Object.keys(p.answers).length,score:videoQuestions.filter((q,i)=>p.answers[i]===q.answer).length});
     return reply({saved:true});
   }
-  const match=path.match(/^\/api\/assessment\/(clustering|kmeans|agglomerative|decision-tree|knn|naive-bayes|neural-network)\/(pre|post)$/);
+  const match=path.match(/^\/api\/assessment\/(classification|clustering|kmeans|agglomerative|decision-tree|knn|naive-bayes|neural-network)\/(pre|post)$/);
   if(match){
     const key='quiz:'+id+path;
     if(options.method==='POST'&&!read(key)){

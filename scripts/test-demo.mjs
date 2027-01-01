@@ -43,6 +43,13 @@ const {result:treeAfter}=await call(treePost,{answers:[0,...treeAnswers.slice(1)
 assert.equal(treeAfter.score,9);
 assert.deepEqual(treeAfter.correct,treeAnswers);
 assert.equal(treeAfter.selected[0],0);
+const unitAnswers=[1,3,0,2,3,1,2,0,1,3,0,2];
+const unitPre='/api/assessment/classification/pre', unitPost='/api/assessment/classification/post';
+assert.equal((await call(unitPre,{answers:unitAnswers})).result.score,12);
+assert.equal((await call(unitPost)).result,null);
+const {result:unitAfter}=await call(unitPost,{answers:[0,...unitAnswers.slice(1)]});
+assert.equal(unitAfter.score,11);
+assert.deepEqual(unitAfter.correct,unitAnswers);
 await call('/api/auth/email/sign-out',{});
 assert.equal((await call(session)).viewer,null);
 await call(login,{...credentials,password:'different'},400);
