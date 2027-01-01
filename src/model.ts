@@ -59,6 +59,17 @@ export const decisionTreeSections = [
   { id: 'practice', title: 'แบบฝึกหัด Decision Tree' },
 ] as const;
 export type DecisionTreeSectionId = typeof decisionTreeSections[number]['id'];
+export const knnTopic = '3.4.3';
+export const knnSections = [
+  { id: 'definition', title: 'K-NN คืออะไร' },
+  { id: 'components', title: 'องค์ประกอบและการแทนข้อมูล' },
+  { id: 'distance', title: 'ระยะทางแบบยูคลิด' },
+  { id: 'steps', title: 'สาธิตการจำแนกทีละขั้น' },
+  { id: 'effect', title: 'ผลของการเปลี่ยนค่า k' },
+  { id: 'lab', title: 'ทดลอง K-NN' },
+  { id: 'practice', title: 'แบบฝึกหัด K-NN' },
+] as const;
+export type KnnSectionId = typeof knnSections[number]['id'];
 export const kmeansTopic = '4.4.1';
 export const agglomerativeTopic = '4.4.2';
 export const agglomerativeSections = [
@@ -86,7 +97,7 @@ export const kmeansSections = [
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 
-export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId; decisionTreeSection?: DecisionTreeSectionId };
+export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId; decisionTreeSection?: DecisionTreeSectionId; knnSection?: KnnSectionId };
 export type Route = { page: Page; unit?: undefined } | ChapterRoute;
 
 export function lessonTopics(index: number) {
@@ -104,6 +115,10 @@ export function routeFromPath(path: string): Route {
     const section = rawActivity === 'quiz' && rawMode === 'practice' ? 'practice' : rawActivity;
     const decisionTreeSection = decisionTreeSections.find(item => item.id === section)?.id ?? 'definition';
     return { page, unit: index, topic: decisionTreeTopic, decisionTreeSection };
+  }
+  if (index === classificationUnit && rawTopic === knnTopic) {
+    const knnSection = knnSections.find(item => item.id === rawActivity)?.id ?? 'definition';
+    return { page, unit: index, topic: knnTopic, knnSection };
   }
   const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video'
     : rawTopic === kmeansTopic && rawActivity === 'lab' && rawMode === 'practice' ? 'practice'
@@ -143,6 +158,11 @@ export function kmeansPath(section: KMeansSectionId = 'definition') {
 
 export function decisionTreePath(section: DecisionTreeSectionId = 'definition') {
   const base = url('lessons', classificationUnit, decisionTreeTopic);
+  return section === 'definition' ? base : `${base}/${section}`;
+}
+
+export function knnPath(section: KnnSectionId = 'definition') {
+  const base = url('lessons', classificationUnit, knnTopic);
   return section === 'definition' ? base : `${base}/${section}`;
 }
 

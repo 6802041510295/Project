@@ -1,0 +1,16 @@
+.knn-equations { display:grid; gap:4px; }
+.knn-graph svg { display:block; width:100%; height:auto; max-height:320px; }
+.knn-graph line { stroke:#e5ddef; }
+.knn-graph .knn-edge { stroke:#8755bf; stroke-width:2; stroke-dasharray:4 3; }
+.knn-graph text { text-anchor:middle; font:12px system-ui,sans-serif; fill:#473267; }
+.knn-graph .knn-star { fill:#6732a8; stroke:#fff; stroke-width:1; paint-order:stroke; font-size:22px; }
+.knn-hit { fill:transparent; cursor:crosshair; }
+.knn-legend { display:flex; flex-wrap:wrap; gap:12px; }
+.knn-choices { display:grid; gap:8px; border:1px solid #e1d1ef; border-radius:10px; padding:10px; }
+.knn-choices label { display:block; padding:6px 8px; border-bottom:1px solid #f0e8f6; }
+.knn-choices input { accent-color:#6732a8; margin-inline-end:8px; }
+.knn-formula-term { display:flex; align-items:end; gap:5px; min-width:0; }
+.knn-formula-term label { min-width:0; max-width:130px; }
+.knn-formula-term label + label { position:relative; margin-inline-start:14px; }
+.knn-formula-term label + label::before { content:'−'; position:absolute; inset:auto auto 7px -14px; }
+.knn-formula-term > span { padding-bottom:5px; }

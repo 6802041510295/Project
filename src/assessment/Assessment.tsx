@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardList, ChevronRight, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
-import { url, kmeansPath, agglomerativePath, decisionTreePath } from '../model';
+import { url, kmeansPath, agglomerativePath, decisionTreePath, knnPath } from '../model';
 import { questions } from './questions';
 import { agglomerativeQuestions } from './agglomerativeQuestions';
 import { clusteringQuestions } from './clusteringQuestions';
 import { AgglomerativeContext, DendrogramChoice } from './AgglomerativeContext';
 import { decisionTreeQuestions } from './decisionTreeQuestions';
 import { DecisionTreeContext, decisionTreeContextQuestions } from './DecisionTreeContext';
+import { knnQuestions } from './knnQuestions';
+import { fruits } from '../knn/data';
+import { DataTable } from '../decisionTree/Visuals';
 import './assessment.css';
 
 const modes = [
@@ -20,6 +23,7 @@ type Mode = typeof modes[number]['id'];
 type Result = { score: number; submittedAt: string; correct?: number[]; selected?: number[] | null };
 const topicRows = [
   { unit: '3', route: '3.4.1', title: 'Decision Tree', api: 'decision-tree', bank: decisionTreeQuestions },
+  { unit: '3', route: '3.4.3', title: 'K-NN', api: 'knn', bank: knnQuestions },
   { unit: '4', route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
   { unit: '4', route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
   { unit: '4', route: '4.4.2', title: 'Agglomerative Clustering', api: 'agglomerative', bank: agglomerativeQuestions },
@@ -68,6 +72,7 @@ const customers = [
   ['D', 30, '2,000', 6, 4], ['E', 34, '3,000', 8, 6], ['F', 36, '3,000', 9, 6],
 ];
 const customerTableQuestions = new Set([2, 4, 5, 6, 7, 8, 9, 10, 12, 15]);
+const knnTableQuestions = new Set([3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15]);
 
 function CaseStudy({ index }: { index: number }) {
   const number = index + 1;
@@ -98,6 +103,8 @@ function CaseStudy({ index }: { index: number }) {
 function QuestionContext({topic,index}:{topic:QuizTopic;index:number}) {
   return <>
         {topic.api === 'decision-tree' && <DecisionTreeContext index={index}/>}
+        {topic.api === 'knn' && knnTableQuestions.has(index + 1) && <DataTable caption="ข้อมูลฝึกและผลไม้ X" headers={['รายการ', ...fruits.axes, 'คลาส']}
+          rows={[...fruits.rows.map(row => [row.id, ...row.values, row.label]), ['ผลไม้ X', ...fruits.query, 'ยังไม่ทราบ']]}/>}
         {topic.api === 'agglomerative' && <AgglomerativeContext number={index + 1}/>}
         {topic.api === 'kmeans' && <CaseStudy key={index} index={index}/>}
         {topic.api === 'clustering' && index === 9 && <div className="assessment-context assessment-table"><table>
@@ -129,11 +136,12 @@ function Review({topic,result}:{topic:QuizTopic;result:Result}) {
         <p>{prompt}</p>
         {choice!==undefined && !ok && <div className="review-miss">คุณตอบ <b>{letters[choice]}.</b> {options[choice]}{chart && <DendrogramChoice index={choice}/>}</div>}
         <div className="review-ok">{ok?'คุณตอบถูก':'เฉลย'} <b>{letters[right]}.</b> {options[right]}{chart && <DendrogramChoice index={right}/>}</div>
-        {topic.api === 'decision-tree' && <p>{topic.bank[i][3]}</p>}
+        {(topic.api === 'decision-tree' || topic.api === 'knn') && <p>{topic.bank[i][3]}</p>}
         {(topic.api==='kmeans' && (customerTableQuestions.has(i+1)||i===0||i===10) ||
           topic.api==='agglomerative' && [3,4,5,6,9,10,12,14].includes(i+1) ||
           topic.api==='clustering' && i===9 ||
-          topic.api==='decision-tree' && decisionTreeContextQuestions.includes(i)) &&
+          topic.api==='decision-tree' && decisionTreeContextQuestions.includes(i) ||
+          topic.api==='knn' && knnTableQuestions.has(i+1)) &&
           <details><summary>ดูข้อมูลประกอบโจทย์</summary><QuestionContext topic={topic} index={i}/></details>}
       </article>;
     })}
@@ -149,8 +157,9 @@ async function loadResult(endpoint: string, options?: RequestInit) {
 function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTopic }) {
   const location = useLocation();
   const isDecisionTree = topic.api === 'decision-tree';
-  const defaultLesson = isDecisionTree ? decisionTreePath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
-  const reviewTarget = isDecisionTree ? decisionTreePath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
+  const isKnn = topic.api === 'knn';
+  const defaultLesson = isDecisionTree ? decisionTreePath() : isKnn ? knnPath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
+  const reviewTarget = isDecisionTree ? decisionTreePath('practice') : isKnn ? knnPath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
     : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
   const requested = location.state?.lesson;
   const target = typeof requested === 'string' && requested.startsWith('/lessons/') ? requested : defaultLesson;
@@ -212,7 +221,7 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
       : result ? <><div className="assessment-result" role="status">
         <Trophy aria-hidden="true"/><div><h3>บันทึกคะแนน{title}แล้ว</h3><p>ถูก {result.score} ข้อ · ผิด {total - result.score} ข้อ</p></div>
         <strong>{result.score} / {total}</strong>
-        {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isDecisionTree ? 'กลับไปฝึก Decision Tree' : 'ไปดูวิดีโอ'}</Link>}
+        {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isDecisionTree || isKnn ? `กลับไปฝึก ${topic.title}` : 'ไปดูวิดีโอ'}</Link>}
         {mode === 'pre' && <Link className="button primary" replace to={target}>เริ่มเรียน {topic.title}</Link>}
       </div>
       {mode==='post' && <Review topic={topic} result={result}/>}

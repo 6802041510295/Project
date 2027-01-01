@@ -2,7 +2,7 @@ import { pretest, posttest } from './assessment/pretest';
 import { Link } from 'react-router-dom';
 import { BookOpen, ChevronDown, ClipboardList, FlaskConical, PlaySquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { agglomerativePath, agglomerativeSections, classificationUnit, clusteringUnit, decisionTreePath, decisionTreeSections, kmeansPath, kmeansSections, units, url } from './model';
+import { agglomerativePath, agglomerativeSections, classificationUnit, clusteringUnit, decisionTreePath, decisionTreeSections, kmeansPath, kmeansSections, knnPath, knnSections, units, url } from './model';
 import type { ActivityId, ChapterRoute, ReadingSection, Topic } from './model';
 
 const activityLinks = [
@@ -26,6 +26,18 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
       {before}
       <ol className="toc-topics">{decisionTreeSections.map(({ id, title }, i) => <li key={id}>
         <Link className="toc-topic" aria-current={route.decisionTreeSection === id ? 'page' : undefined} to={decisionTreePath(id)} onClick={onNavigate}>
+          <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
+        </Link>
+      </li>)}</ol>
+      {afterLink}
+    </nav>;
+  }
+  if (route.knnSection) {
+    return <nav id="unit-nav" className="toc km-side-toc" aria-label="สารบัญ K-NN">
+      <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit, '3.4')} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
+      {before}
+      <ol className="toc-topics">{knnSections.map(({ id, title }, i) => <li key={id}>
+        <Link className="toc-topic" aria-current={route.knnSection === id ? 'page' : undefined} to={knnPath(id)} onClick={onNavigate}>
           <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
         </Link>
       </li>)}</ol>
