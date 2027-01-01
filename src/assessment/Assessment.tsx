@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardList, ChevronRight, Trophy } from 'lucide-react';
 import { Link, Navigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
-import { url, kmeansPath, agglomerativePath, bayesPath, decisionTreePath, knnPath } from '../model';
+import { url, kmeansPath, agglomerativePath, bayesPath, decisionTreePath, knnPath, neuralPath } from '../model';
 import { questions } from './questions';
 import { agglomerativeQuestions } from './agglomerativeQuestions';
 import { clusteringQuestions } from './clusteringQuestions';
@@ -12,6 +12,8 @@ import { decisionTreeQuestions } from './decisionTreeQuestions';
 import { DecisionTreeContext, decisionTreeContextQuestions } from './DecisionTreeContext';
 import { knnQuestions } from './knnQuestions';
 import { bayesQuestions } from './bayesQuestions';
+import { neuralQuestions } from './neuralQuestions';
+import { thresholdReview, trainingLoss } from '../neural/math';
 import { parcels } from '../bayes/data';
 import { fruits } from '../knn/data';
 import { DataTable } from '../decisionTree/Visuals';
@@ -27,6 +29,7 @@ const topicRows = [
   { unit: '3', route: '3.4.1', title: 'Decision Tree', api: 'decision-tree', bank: decisionTreeQuestions },
   { unit: '3', route: '3.4.2', title: 'Naïve Bayes', api: 'naive-bayes', bank: bayesQuestions },
   { unit: '3', route: '3.4.3', title: 'K-NN', api: 'knn', bank: knnQuestions },
+  { unit: '3', route: '3.4.4', title: 'Neural Network', api: 'neural-network', bank: neuralQuestions },
   { unit: '4', route: 'clustering', title: 'การจัดกลุ่มข้อมูล (Clustering)', api: 'clustering', bank: clusteringQuestions },
   { unit: '4', route: '4.4.1', title: 'K-Means', api: 'kmeans', bank: questions },
   { unit: '4', route: '4.4.2', title: 'Agglomerative Clustering', api: 'agglomerative', bank: agglomerativeQuestions },
@@ -107,6 +110,9 @@ function CaseStudy({ index }: { index: number }) {
 function QuestionContext({topic,index}:{topic:QuizTopic;index:number}) {
   return <>
         {topic.api === 'decision-tree' && <DecisionTreeContext index={index}/>}
+        {topic.api === 'neural-network' && index === 7 && <DataTable caption="Loss ในแต่ละรอบ" headers={['รอบฝึก', 'ชุดฝึก', 'ชุดตรวจสอบ']} rows={trainingLoss}/>}
+        {topic.api === 'neural-network' && index === 11 && <DataTable caption="ผลของแต่ละเกณฑ์บนชุดตรวจสอบ" headers={['เกณฑ์', 'ส่งตรวจทั้งหมด', 'ส่งตรวจและมีตำหนิจริง']}
+          rows={thresholdReview.map(([threshold, sent, found]) => [threshold.toFixed(2), sent, found])}/>}
         {topic.api === 'naive-bayes' && bayesTableQuestions.has(index + 1) && <DataTable caption="ข้อมูลฝึกพัสดุ A–I" headers={[parcels.idLabel, ...parcels.axes, 'ผลจริง (คลาส)']} rows={parcels.samples}/>}
         {topic.api === 'knn' && knnTableQuestions.has(index + 1) && <DataTable caption="ข้อมูลฝึกและผลไม้ X" headers={['รายการ', ...fruits.axes, 'คลาส']}
           rows={[...fruits.rows.map(row => [row.id, ...row.values, row.label]), ['ผลไม้ X', ...fruits.query, 'ยังไม่ทราบ']]}/>}
@@ -141,13 +147,14 @@ function Review({topic,result}:{topic:QuizTopic;result:Result}) {
         <p>{prompt}</p>
         {choice!==undefined && !ok && <div className="review-miss">คุณตอบ <b>{letters[choice]}.</b> {options[choice]}{chart && <DendrogramChoice index={choice}/>}</div>}
         <div className="review-ok">{ok?'คุณตอบถูก':'เฉลย'} <b>{letters[right]}.</b> {options[right]}{chart && <DendrogramChoice index={right}/>}</div>
-        {(topic.api === 'decision-tree' || topic.api === 'knn' || topic.api === 'naive-bayes') && <p>{topic.bank[i][3]}</p>}
+        {(topic.api === 'decision-tree' || topic.api === 'knn' || topic.api === 'naive-bayes' || topic.api === 'neural-network') && <p>{topic.bank[i][3]}</p>}
         {(topic.api==='kmeans' && (customerTableQuestions.has(i+1)||i===0||i===10) ||
           topic.api==='agglomerative' && [3,4,5,6,9,10,12,14].includes(i+1) ||
           topic.api==='clustering' && i===9 ||
           topic.api==='decision-tree' && decisionTreeContextQuestions.includes(i) ||
           topic.api==='knn' && knnTableQuestions.has(i+1) ||
-          topic.api==='naive-bayes' && bayesTableQuestions.has(i+1)) &&
+          topic.api==='naive-bayes' && bayesTableQuestions.has(i+1) ||
+          topic.api==='neural-network' && (i === 7 || i === 11)) &&
           <details><summary>ดูข้อมูลประกอบโจทย์</summary><QuestionContext topic={topic} index={i}/></details>}
       </article>;
     })}
@@ -165,8 +172,9 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
   const isDecisionTree = topic.api === 'decision-tree';
   const isKnn = topic.api === 'knn';
   const isBayes = topic.api === 'naive-bayes';
-  const defaultLesson = isDecisionTree ? decisionTreePath() : isKnn ? knnPath() : isBayes ? bayesPath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
-  const reviewTarget = isDecisionTree ? decisionTreePath('practice') : isKnn ? knnPath('practice') : isBayes ? bayesPath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
+  const isNeural = topic.api === 'neural-network';
+  const defaultLesson = isDecisionTree ? decisionTreePath() : isKnn ? knnPath() : isBayes ? bayesPath() : isNeural ? neuralPath() : topic.api === 'kmeans' ? kmeansPath() : topic.api === 'agglomerative' ? agglomerativePath() : url('lessons', 3);
+  const reviewTarget = isDecisionTree ? decisionTreePath('practice') : isKnn ? knnPath('practice') : isBayes ? bayesPath('practice') : isNeural ? neuralPath('practice') : topic.api === 'kmeans' ? kmeansPath('video')
     : topic.api === 'agglomerative' ? agglomerativePath('video') : url('lessons',3,'4.1','video');
   const requested = location.state?.lesson;
   const target = typeof requested === 'string' && requested.startsWith('/lessons/') ? requested : defaultLesson;
@@ -228,7 +236,7 @@ function Quiz({ mode, title, topic }: { mode: Mode; title: string; topic: QuizTo
       : result ? <><div className="assessment-result" role="status">
         <Trophy aria-hidden="true"/><div><h3>บันทึกคะแนน{title}แล้ว</h3><p>ถูก {result.score} ข้อ · ผิด {total - result.score} ข้อ</p></div>
         <strong>{result.score} / {total}</strong>
-        {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isDecisionTree || isKnn || isBayes ? `กลับไปฝึก ${topic.title}` : 'ไปดูวิดีโอ'}</Link>}
+        {mode === 'post' && <Link className="button primary" replace to={reviewTarget}>{isDecisionTree || isKnn || isBayes || isNeural ? `กลับไปฝึก ${topic.title}` : 'ไปดูวิดีโอ'}</Link>}
         {mode === 'pre' && <Link className="button primary" replace to={target}>เริ่มเรียน {topic.title}</Link>}
       </div>
       {mode==='post' && <Review topic={topic} result={result}/>}

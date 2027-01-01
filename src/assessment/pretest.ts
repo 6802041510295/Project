@@ -6,6 +6,7 @@ export function pretest(route: ChapterRoute) {
   if (route.decisionTreeSection) return { api: 'decision-tree', path: '/quiz/pre/3/3.4.1' };
   if (route.knnSection) return { api: 'knn', path: '/quiz/pre/3/3.4.3' };
   if (route.bayesSection) return { api: 'naive-bayes', path: '/quiz/pre/3/3.4.2' };
+  if (route.neuralSection) return { api: 'neural-network', path: '/quiz/pre/3/3.4.4' };
   const unit = route.unit + 1;
   if (unit !== 4) return undefined;
   if (route.kmeansSection) return {api: 'kmeans', path: '/quiz/pre/4/4.4.1'};

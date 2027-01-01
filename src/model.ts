@@ -81,6 +81,18 @@ export const bayesSections = [
   { id: 'practice', title: 'แบบฝึกหัด Naïve Bayes' },
 ] as const;
 export type BayesSectionId = typeof bayesSections[number]['id'];
+export const neuralTopic = '3.4.4';
+export const neuralSections = [
+  { id: 'definition', title: 'Neural Network คืออะไร' },
+  { id: 'encoding', title: 'เข้ารหัสข้อมูลและคลาส' },
+  { id: 'activation', title: 'น้ำหนัก ไบแอส และ Activation' },
+  { id: 'training', title: 'การฝึกและการแพร่ย้อนกลับ' },
+  { id: 'steps', title: 'สาธิตการทำนายทีละชั้น' },
+  { id: 'evaluation', title: 'ประเมินผลและเลือกเกณฑ์' },
+  { id: 'lab', title: 'ทดลอง Neural Network' },
+  { id: 'practice', title: 'แบบฝึกหัด Neural Network' },
+] as const;
+export type NeuralSectionId = typeof neuralSections[number]['id'];
 export const kmeansTopic = '4.4.1';
 export const agglomerativeTopic = '4.4.2';
 export const agglomerativeSections = [
@@ -108,7 +120,7 @@ export const kmeansSections = [
 ] as const;
 export type KMeansSectionId = typeof kmeansSections[number]['id'];
 
-export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId; decisionTreeSection?: DecisionTreeSectionId; knnSection?: KnnSectionId; bayesSection?: BayesSectionId };
+export type ChapterRoute = { page: 'lessons'; unit: number; topic: string; activity?: ActivityId; quizMode?: QuizMode; kmeansSection?: KMeansSectionId; agglomerativeSection?: AgglomerativeSectionId; decisionTreeSection?: DecisionTreeSectionId; knnSection?: KnnSectionId; bayesSection?: BayesSectionId; neuralSection?: NeuralSectionId };
 export type Route = { page: Page; unit?: undefined } | ChapterRoute;
 
 export function lessonTopics(index: number) {
@@ -134,6 +146,10 @@ export function routeFromPath(path: string): Route {
   if (index === classificationUnit && rawTopic === bayesTopic) {
     const bayesSection = bayesSections.find(item => item.id === rawActivity)?.id ?? 'definition';
     return { page, unit: index, topic: bayesTopic, bayesSection };
+  }
+  if (index === classificationUnit && rawTopic === neuralTopic) {
+    const neuralSection = neuralSections.find(item => item.id === rawActivity)?.id ?? 'definition';
+    return { page, unit: index, topic: neuralTopic, neuralSection };
   }
   const sectionPath = rawTopic === kmeansTopic && rawActivity === 'quiz' ? 'video'
     : rawTopic === kmeansTopic && rawActivity === 'lab' && rawMode === 'practice' ? 'practice'
@@ -183,6 +199,11 @@ export function knnPath(section: KnnSectionId = 'definition') {
 
 export function bayesPath(section: BayesSectionId = 'definition') {
   const base = url('lessons', classificationUnit, bayesTopic);
+  return section === 'definition' ? base : `${base}/${section}`;
+}
+
+export function neuralPath(section: NeuralSectionId = 'definition') {
+  const base = url('lessons', classificationUnit, neuralTopic);
   return section === 'definition' ? base : `${base}/${section}`;
 }
 

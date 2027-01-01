@@ -1,0 +1,9 @@
+.nn-diagram { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:25px; }
+.nn-layer { position:relative; display:grid; align-content:start; gap:7px; padding:12px; min-width:0; color:#453366; border:1px solid #e4d8f1; border-radius:12px; background:#faf7fe; }
+.nn-layer[data-current] { border-color:#8a65b6; background:#eee5fa; }
+.nn-layer > div { padding:5px 9px; border-radius:6px; background:#fff; }
+.nn-layer:not(:last-child)::after { content:'→'; position:absolute; right:-22px; top:50%; color:#674197; }
+@media(max-width:520px) {
+  .nn-diagram { grid-template-columns:1fr; gap:19px; }
+  .nn-layer:not(:last-child)::after { content:'↓'; right:50%; top:auto; bottom:-20px; }
+}
