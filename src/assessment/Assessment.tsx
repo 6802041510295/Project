@@ -28,7 +28,7 @@ const modes = [
 type Mode = typeof modes[number]['id'];
 type Result = { score: number; submittedAt: string; correct?: number[]; selected?: number[] | null };
 const topicRows = [
-  { unit: '3', route: 'classification', title: 'การจำแนกประเภทข้อมูล (รวมหน่วยที่ 3)', api: 'classification', bank: classificationQuestions },
+  { unit: '3', route: 'classification', title: 'การจำแนกประเภทข้อมูล', api: 'classification', bank: classificationQuestions },
   { unit: '3', route: '3.4.1', title: 'Decision Tree', api: 'decision-tree', bank: decisionTreeQuestions },
   { unit: '3', route: '3.4.2', title: 'Naïve Bayes', api: 'naive-bayes', bank: bayesQuestions },
   { unit: '3', route: '3.4.3', title: 'K-NN', api: 'knn', bank: knnQuestions },
