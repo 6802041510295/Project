@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from 'lucide-react';
-import { TrainingTable, TreeDiagram } from './Visuals';
+import { DataTable, TrainingTable, TreeDiagram } from './Visuals';
 import type { DiagramNode } from './Visuals';
 import { choices, classLabel, decimal, distribution, features, featureLabels, featureValues, purchases, rankedSplits, split } from './math';
 import type { Feature, TrainingRow } from './math';
@@ -110,7 +110,7 @@ export function TreeBuildDemo() {
     const timer = window.setTimeout(() => {
       setStage(stage + 1);
       if (stage + 1 === last) setPlaying(false);
-    }, 2500);
+    }, 4500);
     return () => window.clearTimeout(timer);
   }, [playing, stage, last]);
 
@@ -121,14 +121,20 @@ export function TreeBuildDemo() {
       {demoStages.map((item, index) => <button type="button" key={item.title} aria-current={index === stage ? 'step' : undefined}
         onClick={() => go(index)}>{index + 1}. {item.title}</button>)}
     </div>
-    <div className="dt-box"><p role="status"><strong>{current.title}</strong> · {current.text}</p>
+    <div className="dt-box"><p role="status"><strong>ขั้น {stage + 1} จาก {demoStages.length} · {current.title}</strong></p>
+      <p>{current.text}</p>
+      {stage < last && <p className="dt-note">{playing ? 'สาธิตกำลังเล่นอัตโนมัติ ขั้นต่อไปคือ ' : 'ดูขั้นนี้เสร็จแล้ว กด '}<strong>{demoStages[stage + 1].title}</strong></p>}
       <div className="dt-controls">
         <button type="button" className="button secondary" onClick={() => go(stage - 1)} disabled={stage === 0}><ChevronLeft size={16}/> ย้อนขั้น</button>
-        <button type="button" className="button primary" onClick={() => { if (stage === last) setStage(0); setPlaying(!playing); }}>
-          {playing ? <Pause size={16}/> : <Play size={16}/>} {playing ? 'หยุดชั่วคราว' : 'เล่นสาธิต'}</button>
-        <button type="button" className="button secondary" onClick={() => go(stage + 1)} disabled={stage === last}>ขั้นถัดไป <ChevronRight size={16}/></button>
+        <button type="button" className="button secondary" onClick={() => { if (stage === last) setStage(0); setPlaying(!playing); }}>
+          {playing ? <Pause size={16}/> : <Play size={16}/>} {playing ? 'หยุดชั่วคราว' : stage === last ? 'เล่นสาธิตใหม่' : 'เล่นสาธิตอัตโนมัติ'}</button>
+        {stage < last && <button type="button" className="button primary" onClick={() => go(stage + 1)}>{demoStages[stage + 1].title} <ChevronRight size={16}/></button>}
       </div>
     </div>
-    <div className="dt-build-frame" key={stage}>{stage === 0 ? <TrainingTable/> : <TreeDiagram node={tree} caption="ต้นไม้ในขั้นนี้"/>}</div>
+    <div className="dt-build-frame dt-reading" key={stage}>
+      {stage === 0 ? <TrainingTable/> : <TreeDiagram node={tree} caption="ต้นไม้ในขั้นนี้" highlight={stage === 1 ? 'root' : undefined}/>}
+      {stage === 1 && <DataTable caption="เทียบค่า Information Gain เพื่อเลือกโหนดราก" headers={['ตัวเลือก', 'Weighted Entropy', 'Information Gain']}
+        rows={rankedSplits(purchases).map(item => [featureLabels[item.feature], decimal(item.weighted), decimal(item.gain)])}/>}
+    </div>
   </>;
 }

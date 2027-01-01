@@ -1,31 +1,9 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TrainingTable } from './Visuals';
 import { EntropyEquation, EntropyResult, MathLine } from './EntropyFormula';
-import { decimal, distribution, entropy, features, featureLabels, featureValues, purchases, rankedSplits, split } from './math';
+import { decimal, distribution, features, featureLabels, featureValues, purchases, rankedSplits, split } from './math';
 import type { Feature } from './math';
-
-export function EntropyMixer() {
-  const [rows, setRows] = useState(purchases);
-  const { yes, no } = distribution(rows);
-  const value = entropy(yes, no);
-  return <section className="dt-box dt-mixer">
-    <div>
-      <h3>ลองเปลี่ยนคำตอบของลูกค้า</h3>
-      <p className="dt-muted">เปลี่ยนคำตอบในคอลัมน์ “ซื้อสินค้า?” แล้วดูว่า Entropy เปลี่ยนยังไง</p>
-      <TrainingTable rows={rows} caption="ข้อมูลลูกค้า 7 คน"
-        onEdit={(id, change) => setRows(current => current.map(row => row.id === id ? { ...row, ...change } : row))}/>
-      <button className="button secondary" type="button" onClick={() => setRows(purchases)}><RotateCcw size={16}/> คืนข้อมูลเดิม</button>
-    </div>
-    <div className="dt-meter-box" role="status">
-      <span>Entropy</span><strong>{decimal(value)}</strong>
-      <meter min={0} max={1} value={value} aria-label="ความปะปนจาก 0 ถึง 1"/>
-      <span>ซื้อ {yes}/{rows.length} · ไม่ซื้อ {no}/{rows.length}</span>
-      <b>{value === 0 ? 'คลาสเดียว' : value === 1 ? 'ปะปนสูงสุด' : 'มีสองคลาสปะปน'}</b>
-    </div>
-    <details className="dt-details dt-mixer-math"><summary>ดูการแทนค่าจากตาราง</summary><EntropyResult yes={yes} no={no}/></details>
-  </section>;
-}
 
 const parent = distribution(purchases);
 const steps = ['ก่อนแบ่ง', 'แยกตามเงื่อนไข', 'คำนวณ Entropy', 'ถ่วงน้ำหนัก', 'หา Information Gain'];
@@ -97,7 +75,7 @@ export function SplitExplorer({ gain = false }: { gain?: boolean }) {
         </button>;
       })}
       {answer && <p className="dt-note" role="status">{answer === ranking[0].feature ? 'ถูกต้อง ราคาให้ Gain สูงสุดและ Weighted Entropy ต่ำสุด' : 'ลองเทียบทั้งสามแถบอีกครั้ง ค่า Gain ยิ่งมาก ความปะปนยิ่งลดลง'} <ArrowRight size={16}/></p>}
-      <details className="dt-details"><summary>ค่าทศนิยมในใบเนื้อหา</summary><p>ใบเนื้อหาปัดผลระหว่างทาง จึงได้ Weighted Entropy ของโปรโมชัน 0.8572 และ Gain 0.1280 ในเว็บคำนวณด้วยค่าเต็มแล้วปัดตอนแสดงผล จึงได้ 0.8571 และ 0.1281 ทั้งสองวิธีให้ลำดับเดียวกัน</p></details>
+      <details className="dt-details"><summary>หมายเหตุเรื่องการปัดเศษ</summary><p>จำนวนตำแหน่งทศนิยมขึ้นอยู่กับที่โจทย์หรือบทเรียนกำหนด บทเรียนนี้ใช้ค่าก่อนปัดเศษในการคำนวณ และปัดเป็นทศนิยม <strong>4 ตำแหน่ง</strong> เฉพาะตอนแสดงผล</p></details>
     </section>}
   </>;
 }

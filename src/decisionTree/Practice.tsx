@@ -22,8 +22,12 @@ function Sorting({ rows, onEdit, onComplete, onReset }: {
   const correct = rows.filter(row => assigned[row.id] === String(Number(row.buys))).length;
 
   return <section className="dt-box">
-    <h3>แยกคนซื้อกับคนไม่ซื้อก่อน</h3>
-    <p>อ่านช่อง <strong>ซื้อสินค้า?</strong> แล้วเลือกกลุ่มในช่อง <strong>แยกคำตอบ</strong> ให้ครบ จากนั้นกด <strong>ตรวจการแยกกลุ่ม</strong> ถ้าอยากลองข้อมูลอื่น แก้ค่าในตารางได้เลย</p>
+    <div className="dt-note dt-practice-task">
+      <h3>สิ่งที่ต้องทำ · แยกคนซื้อกับคนไม่ซื้อ</h3>
+      <ol><li>ดูคอลัมน์ <strong>ซื้อสินค้า?</strong> ของลูกค้าแต่ละคน</li>
+        <li>เลือก <strong>ซื้อ</strong> หรือ <strong>ไม่ซื้อ</strong> ในคอลัมน์สุดท้าย <strong>แยกคำตอบ</strong> ให้ตรงกันทั้ง {rows.length} คน</li>
+        <li>กด <strong>ตรวจการแยกกลุ่ม</strong> ถ้าถูกครบแล้ว กด <strong>คำนวณค่า</strong></li></ol>
+    </div>
     <TrainingTable rows={rows} onEdit={(id, change) => {
       setAssigned({ ...assigned, [id]: undefined });
       setChecked(false);
@@ -41,19 +45,38 @@ function Sorting({ rows, onEdit, onComplete, onReset }: {
   </section>;
 }
 
+function readNumber(value: string) {
+  const parts = value.split('/').map(part => part.trim());
+  if (parts.length > 2 || parts.some(part => !part || !Number.isFinite(Number(part)))) return NaN;
+  if (parts.length === 1) return Number(parts[0]);
+  return Number(parts[1]) === 0 ? NaN : Number(parts[0]) / Number(parts[1]);
+}
+
+const matchesNumber = (value: string, expected: number) => Math.abs(readNumber(value) - expected) <= 0.000050000001;
+
 function Calculation({ rows, onComplete, onReset }: {
   rows: readonly TrainingRow[]; onComplete: () => void; onReset: () => void;
 }) {
   const [values, setValues] = useState(['', '', '']);
+  const [substitutions, setSubstitutions] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
   const price = split(rows, 'price');
   const parent = distribution(rows);
+  const slot = (label: string, value: number) => ({ label, value });
+  const yes = parent.yes / rows.length;
+  const no = parent.no / rows.length;
+  const [cheap, expensive] = price.groups;
   const questions = [
-    { title: 'Entropy ก่อนแบ่ง', value: parent.entropy, formula: 'H=-(p_{\\text{yes}}\\log_2 p_{\\text{yes}}+p_{\\text{no}}\\log_2 p_{\\text{no}})', instruction: 'แทนสัดส่วนคนซื้อ ' + parent.yes + '/' + rows.length + ' กับคนไม่ซื้อ ' + parent.no + '/' + rows.length + ' ถ้าสัดส่วนเป็น 0 ให้นับส่วนนั้นเป็น 0' },
-    { title: 'Weighted Entropy ของราคา', value: price.weighted, formula: '\\frac{' + price.groups[0].members.length + '}{' + rows.length + '}H_{\\text{cheap}}+\\frac{' + price.groups[1].members.length + '}{' + rows.length + '}H_{\\text{expensive}}', instruction: 'หา H ของกลุ่มถูก (cheap) และกลุ่มแพง (expensive) แล้วคูณด้วยน้ำหนักในสูตร กลุ่มที่ไม่มีข้อมูลให้นับเป็น 0' },
-    { title: 'Information Gain ของราคา', value: price.gain, formula: 'IG=H_{\\text{before}}-H_{\\text{weighted}}', instruction: 'เอาคำตอบข้อ 1 ลบคำตอบข้อ 2' },
+    { title: 'Entropy ก่อนแบ่ง', value: parent.entropy, formula: 'H=-(p_{\\text{yes}}\\log_2 p_{\\text{yes}}+p_{\\text{no}}\\log_2 p_{\\text{no}})', instruction: 'เอาจำนวนคนซื้อหรือไม่ซื้อหารด้วยจำนวนทั้งหมด แล้วใส่สัดส่วนเดิมทั้งสองช่องของฝั่งนั้น ถ้าสัดส่วนเป็น 0 ให้คิดทั้งพจน์เป็น 0',
+      terms: ['−(', slot('สัดส่วนคนซื้อ', yes), '× log₂(', slot('สัดส่วนคนซื้อใน log', yes), ') +', slot('สัดส่วนคนไม่ซื้อ', no), '× log₂(', slot('สัดส่วนคนไม่ซื้อใน log', no), '))'] },
+    { title: 'Weighted Entropy ของราคา', value: price.weighted, formula: 'H_{\\text{weighted}}=w_{\\text{cheap}}H_{\\text{cheap}}+w_{\\text{expensive}}H_{\\text{expensive}}', instruction: 'น้ำหนักคือจำนวนคนในกลุ่มหารด้วยจำนวนทั้งหมด ส่วน Entropy ให้คิดจากคนในกลุ่มนั้น กลุ่มว่างใช้ค่า 0',
+      terms: ['(', slot('น้ำหนักกลุ่มถูก', cheap.weight), '×', slot('Entropy กลุ่มถูก', cheap.entropy), ') + (', slot('น้ำหนักกลุ่มแพง', expensive.weight), '×', slot('Entropy กลุ่มแพง', expensive.entropy), ')'] },
+    { title: 'Information Gain ของราคา', value: price.gain, formula: 'IG=H_{\\text{before}}-H_{\\text{weighted}}', instruction: 'เอาค่าจากข้อ 1 ลบค่าจากข้อ 2',
+      terms: [slot('Entropy จากข้อ 1', parent.entropy), '−', slot('Weighted Entropy จากข้อ 2', price.weighted)] },
   ];
-  const correct = questions.map(({ value }, i) => values[i].trim() !== '' && Math.abs(Number(values[i]) - Number(decimal(value))) < .00005);
+  const substitutionCorrect = questions.map(({ terms }) => terms.every(term => typeof term === 'string' || matchesNumber(substitutions[term.label] ?? '', term.value)));
+  const answerCorrect = questions.map(({ value }, i) => matchesNumber(values[i], value));
+  const correct = answerCorrect.map((right, i) => right && substitutionCorrect[i]);
 
   function check(event: FormEvent) {
     event.preventDefault(); setChecked(true);
@@ -62,7 +85,7 @@ function Calculation({ rows, onComplete, onReset }: {
 
   return <form className="dt-box" onSubmit={check}>
     <h3>ใช้ข้อมูลที่แยกไว้แทนค่าในสูตร</h3>
-    <p className="dt-muted">กรอกคำตอบเป็นทศนิยม 4 ตำแหน่ง แล้วกด <strong>ตรวจการคำนวณ</strong></p>
+    <p className="dt-note">กรอกตัวเลข <strong>ในช่องของสูตร</strong> ก่อน (เช่น 4/7 หรือ 0.5714) แล้วกรอก <strong>คำตอบสุดท้าย</strong> เป็นทศนิยม 4 ตำแหน่ง ปัดเศษตอนท้าย แล้วกด <strong>ตรวจการคำนวณ</strong></p>
     <DataTable caption="จำนวนคนก่อนและหลังแบ่งตามราคา" headers={['กลุ่ม', 'ซื้อ', 'ไม่ซื้อ']} rows={[
       ['ทั้งหมด', parent.yes, parent.no],
       ...price.groups.map(group => ['ราคา' + featureValues.price[group.value], group.yes, group.no]),
@@ -75,9 +98,15 @@ function Calculation({ rows, onComplete, onReset }: {
         <p>ถ้าซื้อ 1 คนและไม่ซื้อ 1 คน ทั้งสองสัดส่วนคือ 1/2</p>
         <MathLine equation={'H=-(\\tfrac12\\log_2\\tfrac12+\\tfrac12\\log_2\\tfrac12)=1'}/>
       </details>}
-      <label>{question.title}<input type="number" inputMode="decimal" step="any" required value={values[i]}
-        aria-invalid={checked && !correct[i] || undefined} onChange={event => { setChecked(false); onReset(); setValues(values.map((previous, j) => i === j ? event.target.value : previous)); }}/></label>
-      {checked && <span className={correct[i] ? 'dt-success' : 'dt-retry'}>{correct[i] ? 'ถูกต้อง' : 'ลองอีกครั้ง'}</span>}
+      <div className="dt-formula-inputs" role="group" aria-label={`แทนค่า ${question.title}`}>
+        {question.terms.map((term, j) => typeof term === 'string' ? <span key={j}>{term}</span> :
+          <label key={j}><span>{term.label}</span><input type="text" required placeholder="ใส่ค่า" value={substitutions[term.label] ?? ''}
+            aria-invalid={checked && !matchesNumber(substitutions[term.label] ?? '', term.value) || undefined}
+            onChange={event => { setChecked(false); onReset(); setSubstitutions({ ...substitutions, [term.label]: event.target.value }); }}/></label>)}
+      </div>
+      <label>คำตอบสุดท้าย · {question.title}<input type="number" inputMode="decimal" step="any" required value={values[i]}
+        aria-invalid={checked && !answerCorrect[i] || undefined} onChange={event => { setChecked(false); onReset(); setValues(values.map((previous, j) => i === j ? event.target.value : previous)); }}/></label>
+      {checked && <span className={correct[i] ? 'dt-success' : 'dt-retry'}>{correct[i] ? 'ถูกทั้งค่าที่แทนและคำตอบ' : !substitutionCorrect[i] ? 'เช็กตัวเลขในช่องแทนค่าที่มีกรอบแดง' : 'แทนค่าถูกแล้ว ลองคำนวณคำตอบใหม่'}</span>}
     </div>)}
     <div className="dt-toolbar"><span role="status">{checked && 'ถูก ' + correct.filter(Boolean).length + ' จาก 3 ข้อ'}</span>
       <button type="submit" className="button primary">ตรวจการคำนวณ</button></div>

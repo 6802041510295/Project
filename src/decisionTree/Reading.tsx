@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { ChevronDown, FlaskConical, ListChecks, TrendingUp } from 'lucide-react';
 import { Lab, RuleExplorer } from './Experiments';
 import { Practice } from './Practice';
-import { EntropyMixer, SplitExplorer } from './SplitExplorer';
-import { TreeBuilder, TreeBuildDemo } from './TreeBuilder';
+import { SplitExplorer } from './SplitExplorer';
+import { TreeBuildDemo } from './TreeBuilder';
 import { DataTable, TrainingTable, TreeDiagram } from './Visuals';
 import type { TreePart } from './Visuals';
 import { ExampleGallery, purchaseVisual, RuleLine } from './Walkthrough';
@@ -62,7 +62,11 @@ export function Structure() {
 }
 
 export function Entropy({ step }: { step: 1 | 2 | 3 }) {
-  if (step === 1) return <><EntropyBasics/><TryIt title="ลองสลับคำตอบแล้วดูค่า Entropy"><EntropyMixer/></TryIt></>;
+  if (step === 1) return <><EntropyBasics/><details className="dt-details"><summary>ดูข้อมูลลูกค้าและค่า Entropy</summary>
+    <TrainingTable/>
+    <DataTable caption="สรุปข้อมูลก่อนแบ่ง" headers={['จำนวนลูกค้าทั้งหมด', 'ซื้อ', 'ไม่ซื้อ', 'Entropy']}
+      rows={[[purchases.length, total.yes, total.no, decimal(total.entropy)]]}/>
+  </details></>;
   if (step === 2) return <EntropySubstitution/>;
   return <>
     <WeightedEntropyExample/>
@@ -85,10 +89,7 @@ export function Gain() {
 }
 
 export function Build() {
-  return <>
-    <TreeBuildDemo/>
-    <TryIt title="ลองสร้างต้นไม้จากข้อมูลเดียวกัน"><TreeBuilder/></TryIt>
-  </>;
+  return <TreeBuildDemo/>;
 }
 
 export function Rules() {
