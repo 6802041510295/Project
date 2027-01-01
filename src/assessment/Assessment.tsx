@@ -53,7 +53,7 @@ export function Assessment({ path }: { path: string }) {
   return <section className={`panel assessment${mode ? '' : ' assessment-landing'}`} aria-labelledby="assessment-title">
     <header className="assessment-header">
       <span className="assessment-icon"><ClipboardList aria-hidden="true"/></span>
-      <div><h1 id="assessment-title">แบบทดสอบ</h1><p>Chapter Quiz</p></div>
+      <h1 id="assessment-title">แบบทดสอบ</h1>
     </header>
     {!mode && <p className="assessment-intro">เลือกแบบทดสอบก่อนเรียนหรือหลังเรียนเพื่อเริ่มประเมินความรู้</p>}
     <nav className="quiz-switch assessment-switch" aria-label="ประเภทแบบทดสอบ">
