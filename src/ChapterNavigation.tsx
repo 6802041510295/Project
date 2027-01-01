@@ -2,7 +2,7 @@ import { pretest, posttest } from './assessment/pretest';
 import { Link } from 'react-router-dom';
 import { BookOpen, ChevronDown, ClipboardList, FlaskConical, PlaySquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { agglomerativePath, agglomerativeSections, classificationUnit, clusteringUnit, decisionTreePath, decisionTreeSections, kmeansPath, kmeansSections, knnPath, knnSections, units, url } from './model';
+import { agglomerativePath, agglomerativeSections, bayesPath, bayesSections, classificationUnit, clusteringUnit, decisionTreePath, decisionTreeSections, kmeansPath, kmeansSections, knnPath, knnSections, units, url } from './model';
 import type { ActivityId, ChapterRoute, ReadingSection, Topic } from './model';
 
 const activityLinks = [
@@ -32,12 +32,14 @@ export function TableOfContents({ route, reading, onNavigate }: { route: Chapter
       {afterLink}
     </nav>;
   }
-  if (route.knnSection) {
-    return <nav id="unit-nav" className="toc km-side-toc" aria-label="สารบัญ K-NN">
+  if (route.knnSection || route.bayesSection) {
+    const entries = route.bayesSection ? bayesSections.map(item => ({ ...item, path: bayesPath(item.id) })) : knnSections.map(item => ({ ...item, path: knnPath(item.id) }));
+    const current = route.bayesSection ?? route.knnSection;
+    return <nav id="unit-nav" className="toc km-side-toc" aria-label={`สารบัญ ${route.bayesSection ? 'Naïve Bayes' : 'K-NN'}`}>
       <Link className="toc-topic km-unit-return" to={url('lessons', classificationUnit, '3.4')} onClick={onNavigate}><BookOpen size={16}/> หัวข้อทั้งหมดในหน่วยที่ 3</Link>
       {before}
-      <ol className="toc-topics">{knnSections.map(({ id, title }, i) => <li key={id}>
-        <Link className="toc-topic" aria-current={route.knnSection === id ? 'page' : undefined} to={knnPath(id)} onClick={onNavigate}>
+      <ol className="toc-topics">{entries.map(({ id, title, path }, i) => <li key={id}>
+        <Link className="toc-topic" aria-current={current === id ? 'page' : undefined} to={path} onClick={onNavigate}>
           <span className="toc-number">{String(i + 1).padStart(2, '0')}</span><span>{title}</span>
         </Link>
       </li>)}</ol>

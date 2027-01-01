@@ -48,6 +48,16 @@ assert.deepEqual([1,3,5].map(k=>classify(animals,k).winners),[['A'],['B'],['B']]
 assert.deepEqual(rank(fruits).map(row=>row.id),[2,5,3,1,4])
 assert.deepEqual(classify(fruits,5).winners,['กล้วย','แอปเปิล'])
 assert.deepEqual([1,3,5].map(k=>classify(sports,k).winners),[['แบดมินตัน'],['วิ่ง'],['ฟุตบอล','วิ่ง']])
+const {weather, parcels, calculate, prediction}=await import('./src/bayes/data.ts')
+const bayesLesson=routeFromPath('/lessons/3/3.4.2/likelihood')
+assert.equal(pretest(bayesLesson).path,'/quiz/pre/3/3.4.2')
+assert(isCoursePath(coursePath(bayesLesson)))
+assert.deepEqual(calculate(weather).map(item=>item.score),[[3,8],[1,32]])
+assert.equal(prediction(calculate(weather)),'ฝนตก')
+const sparseWeather={...weather,samples:[weather.samples[0],weather.samples[5]]}
+assert.equal(prediction(calculate(sparseWeather,['ไม่มี','ใช่'])),'ทั้งสองคลาสได้ 0 จึงยังสรุปไม่ได้จากข้อมูลชุดนี้')
+assert.deepEqual(calculate(parcels).map(item=>item.score),[[10,27],[1,27]])
+assert.deepEqual(calculate(parcels,['หนา','ใส่']).map(item=>item.score),[[1,27],[4,27]])
 assert.deepEqual(rankedSplits(purchases).map(({feature,weighted})=>[feature,decimal(weighted)]),[
   ['price','0.4636'],['promotion','0.8571'],['need','0.9650'],
 ])

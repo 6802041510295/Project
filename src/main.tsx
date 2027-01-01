@@ -32,7 +32,7 @@ function App() {
   const before = usePretest(test?.api, learner);
   const canReadLesson = before.status === 'done' && session.status === 'ready' && Boolean(session.viewer);
   const openLesson = route.unit !== undefined && canReadLesson;
-  const isClassificationChapter = route.unit !== undefined && Boolean(route.decisionTreeSection || route.knnSection);
+  const isClassificationChapter = route.unit !== undefined && Boolean(route.decisionTreeSection || route.knnSection || route.bayesSection);
   const [lessonModule, setLessonModule] = useState<typeof import('./Lesson')>();
   const [lessonFailed, setLessonFailed] = useState(false);
   const [reading, setReading] = useState<ReadingSection>('topic');

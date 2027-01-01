@@ -1,4 +1,4 @@
-import { agglomerativePath, agglomerativeSections, agglomerativeTopic, decisionTreePath, decisionTreeSections, decisionTreeTopic, kmeansPath, kmeansSections, kmeansTopic, knnPath, knnSections, knnTopic, lessonTopics, units, url } from './model';
+import { agglomerativePath, agglomerativeSections, agglomerativeTopic, bayesPath, bayesSections, bayesTopic, decisionTreePath, decisionTreeSections, decisionTreeTopic, kmeansPath, kmeansSections, kmeansTopic, knnPath, knnSections, knnTopic, lessonTopics, units, url } from './model';
 import type { ChapterRoute } from './model';
 
 export const courseChapters = units.map((_, index) => lessonTopics(index).flatMap(topic => {
@@ -6,6 +6,7 @@ export const courseChapters = units.map((_, index) => lessonTopics(index).flatMa
     return decisionTreeSections.map(section => ({ path: decisionTreePath(section.id), title: `Decision Tree · ${section.title}` }));
   }
   if (topic.number === knnTopic) return knnSections.map(section => ({ path: knnPath(section.id), title: `K-NN · ${section.title}` }));
+  if (topic.number === bayesTopic) return bayesSections.map(section => ({ path: bayesPath(section.id), title: `Naïve Bayes · ${section.title}` }));
   if (topic.number === kmeansTopic) {
     return kmeansSections.map(section => ({ path: kmeansPath(section.id), title: `K-Means · ${section.title}` }));
   }
@@ -24,6 +25,7 @@ export function isCoursePath(path: string) {
 export function coursePath(route: ChapterRoute) {
   if (route.decisionTreeSection) return decisionTreePath(route.decisionTreeSection);
   if (route.knnSection) return knnPath(route.knnSection);
+  if (route.bayesSection) return bayesPath(route.bayesSection);
   if (route.kmeansSection) return kmeansPath(route.kmeansSection);
   if (route.agglomerativeSection) return agglomerativePath(route.agglomerativeSection);
   return url('lessons', route.unit, route.topic);
